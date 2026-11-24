@@ -2,14 +2,16 @@ package dev.wasmo.brevity.interop
 
 import dev.wasmo.brevity.Identifier
 import kotlin.test.Test
-import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
 import org.junit.runner.RunWith
 
 @RunWith(BrevityTesterRunner::class)
 class WitAdapterTest {
+  private val workspace = BrevityTesterWorkspace()
+
   @Test
   fun happyPath() = BrevityExecutionTester(
+    workspace = workspace,
     name = "witAdapterHappyPath",
     rawWitTypeDeclarations = """
       |type datetime = s64;

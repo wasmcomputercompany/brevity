@@ -2,20 +2,13 @@ package dev.wasmo.brevity.interop
 
 import dev.wasmo.brevity.collectNoIssuesOrThrow
 import dev.wasmo.brevity.kotlin.generator.WitBridgeGenerator
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
-import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okio.Buffer
-import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
-import okio.source
 
 /**
  * Generate a bunch of code:
@@ -29,15 +22,10 @@ import okio.source
  * This uses the Kotlin Toolchain.
  * https://kotlin-toolchain.org/latest/
  *
- * Brevity's runtime is resolved as 0-testing from build/testRepository. Gradle's jvmTest publishes
- * and syncs it there before running. To run these tests outside of Gradle sync it first:
- *
- * ```
- * ./gradlew :brevity-interop-tests:syncTestRepository
- * ```
+ * Testers that share a [workspace] share the same Kotlin Toolchain and Cargo workspace.
  */
 class BrevityExecutionTester(
-  fileSystem: FileSystem = FileSystem.SYSTEM,
+  val workspace: BrevityTesterWorkspace,
   val name: String,
   val rawWitTypeDeclarations: String = "",
   val rawWitUseStatements: String = "",
@@ -45,15 +33,10 @@ class BrevityExecutionTester(
   val types: List<SampleType>,
   predicate: TestFunction.() -> Boolean = { true },
 ) {
-  private val fileSystem: WriteOnlyIfChangedFileSystem = WriteOnlyIfChangedFileSystem(fileSystem)
 
-  private val layout = ProjectLayout(
-    root = "build/BrevityExecutionTester".toPath(),
-    name = name,
-  )
+  private val fileSystem: WriteOnlyIfChangedFileSystem = workspace.fileSystem
 
-  private val testRepository: String
-    get() = fileSystem.canonicalize("build/testRepository".toPath()).toString()
+  private val layout: ProjectLayout = workspace.layout(name)
 
   private val testFunctions: List<TestFunction> = buildList {
     for (functionParent in FunctionParent.entries) {
@@ -166,7 +149,7 @@ class BrevityExecutionTester(
    * and build tool outputs speeds up the build.
    */
   private suspend fun sweep() {
-    executeIo("sweep") {
+    phase("sweep") {
       sweepRecursively(layout.path)
     }
   }
@@ -176,7 +159,7 @@ class BrevityExecutionTester(
    * generating wit and running brevity.
    */
   private suspend fun sweepWit() {
-    executeIo("sweepWit") {
+    phase("sweepWit") {
       sweepRecursively(layout.brevityWit)
       sweepRecursively(layout.rustWit)
     }
@@ -198,7 +181,7 @@ class BrevityExecutionTester(
   }
 
   suspend fun generateBrevity() {
-    executeIo("generateBrevity") {
+    phase("generateBrevity") {
       collectNoIssuesOrThrow {
         val generator = WitBridgeGenerator.precompile(
           fileSystem = fileSystem,
@@ -220,7 +203,7 @@ class BrevityExecutionTester(
   }
 
   suspend fun generateKotlinProject() {
-    executeIo("generateKotlinProject") {
+    phase("generateKotlinProject") {
       fileSystem.createDirectories(layout.root)
       fileSystem.write(layout.root / "project.yaml") {
         writeUtf8(
@@ -279,7 +262,7 @@ class BrevityExecutionTester(
 
   suspend fun writeExtraFiles() {
     for ([path, content] in extraBrevityFiles) {
-      executeIo("writeExtraFiles") {
+      phase("writeExtraFiles") {
         val filePath = layout.brevity / path
         fileSystem.createDirectories(filePath.parent!!)
         fileSystem.write(filePath) {
@@ -290,7 +273,7 @@ class BrevityExecutionTester(
   }
 
   suspend fun generateBrevityKotlinModule() {
-    executeIo("generateBrevityKotlinModule") {
+    phase("generateBrevityKotlinModule") {
       fileSystem.createDirectories(layout.brevity)
       fileSystem.write(layout.brevity / "module.yaml") {
         writeUtf8(
@@ -321,7 +304,7 @@ class BrevityExecutionTester(
   }
 
   suspend fun generateGuestAppKotlinModule() {
-    executeIo("generateGuestAppKotlinModule") {
+    phase("generateGuestAppKotlinModule") {
       fileSystem.createDirectories(layout.guest)
       fileSystem.write(layout.guest / "module.yaml") {
         writeUtf8(
@@ -346,7 +329,7 @@ class BrevityExecutionTester(
   }
 
   suspend fun generateGuestAppRustCargoToml() {
-    executeIo("generateGuestAppRustCargoToml") {
+    phase("generateGuestAppRustCargoToml") {
       fileSystem.createDirectories(layout.rust)
       // Create one cargo workspace for every generated test. Dependencies compile once.
       fileSystem.write(layout.root / "Cargo.toml") {
@@ -392,7 +375,7 @@ class BrevityExecutionTester(
   }
 
   suspend fun generateHostAppKotlinModule() {
-    executeIo("generateHostAppKotlinModule") {
+    phase("generateHostAppKotlinModule") {
       fileSystem.createDirectories(layout.host)
       fileSystem.write(layout.host / "module.yaml") {
         writeUtf8(
@@ -491,71 +474,14 @@ class BrevityExecutionTester(
     )
   }
 
-  private suspend fun <T> executeIo(
-    name: String,
+  private suspend fun <T> phase(
+    step: String,
     block: suspend CoroutineScope.() -> T,
-  ): T {
-    val coroutineName = "${this.name}.$name"
-    return withContext(Dispatchers.IO + CoroutineName(coroutineName)) {
-      val start = TimeSource.Monotonic.markNow()
-      try {
-        block()
-      } finally {
-        val elapsed = TimeSource.Monotonic.markNow() - start
-        if (elapsed > 100.milliseconds) {
-          println("$coroutineName took $elapsed")
-        }
-      }
-    }
-  }
+  ): T = workspace.timed(name, step, block)
 
-  suspend fun executeCommand(
-    name: String,
+  private suspend fun executeCommand(
+    step: String,
     directory: Path,
     vararg command: String,
-  ) {
-    executeIo(name) {
-      val process = ProcessBuilder()
-        .directory(directory.toFile())
-        .command(*command)
-        .apply {
-          val options = listOfNotNull(
-            System.getenv("KOTLIN_CLI_JAVA_OPTIONS"),
-            "-Dmaven.repo.local=$testRepository",
-          )
-          environment()["KOTLIN_CLI_JAVA_OPTIONS"] = options.joinToString(" ")
-        }
-        .start()
-
-      val stdout = async {
-        Buffer()
-          .apply {
-            writeAll(process.inputStream.source())
-          }
-      }
-
-      val stderr = async {
-        Buffer()
-          .apply {
-            writeAll(process.errorStream.source())
-          }
-      }
-
-      if (process.waitFor() != 0) {
-        stdout.join()
-        stderr.join()
-        throw AssertionError(
-          """
-          |expected process $name to return normally
-          |
-          |stdout:
-          |${stdout.await().readUtf8().replace("\n", "\n  ")}
-          |
-          |stderr:
-          |${stderr.await().readUtf8().replace("\n", "\n  ")}
-          """.trimMargin(),
-        )
-      }
-    }
-  }
+  ) = workspace.executeCommand(name, step, directory, *command)
 }

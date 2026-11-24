@@ -1,6 +1,7 @@
 package dev.wasmo.brevity.interop
 
-import kotlinx.coroutines.runBlocking
+
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runners.BlockJUnit4ClassRunner
 import org.junit.runners.model.FrameworkMethod
@@ -25,7 +26,7 @@ class BrevityTesterRunner(testClass: Class<*>): BlockJUnit4ClassRunner(testClass
     return object : Statement() {
       override fun evaluate() {
         val tester = method.invokeExplosively(test) as BrevityExecutionTester
-        runBlocking { tester.execute() }
+        runTest { tester.execute() }
       }
     }
   }

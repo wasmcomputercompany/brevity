@@ -18,11 +18,6 @@ kotlin {
         implementation(projects.brevityWit)
       }
     }
-    jvmMain {
-      dependencies {
-        implementation(libs.kotlin.test.junit)
-      }
-    }
     jvmTest {
       dependencies {
         implementation(libs.burst.coroutines)

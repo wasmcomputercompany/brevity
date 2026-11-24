@@ -4,7 +4,6 @@ import dev.wasmo.brevity.Identifier
 import dev.wasmo.brevity.Orientation.Import
 import dev.wasmo.brevity.interop.CallingMechanism.Async
 import kotlin.test.Test
-import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 
 /**
@@ -16,8 +15,11 @@ import org.junit.runner.RunWith
  */
 @RunWith(BrevityTesterRunner::class)
 class BridgeEveryTypeTest {
+  private val workspace = BrevityTesterWorkspace()
+
   @Test
   fun booleans() = BrevityExecutionTester(
+    workspace = workspace,
     name = "booleans",
     types = listOf(
       SampleType(
@@ -35,6 +37,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun integerTypes() = BrevityExecutionTester(
+    workspace = workspace,
     name = "integers",
     types = listOf(
       SampleType(
@@ -132,6 +135,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun floatingPointTypes() = BrevityExecutionTester(
+    workspace = workspace,
     name = "floatingPoints",
     types = listOf(
       SampleType(
@@ -175,6 +179,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun characterTypes() = BrevityExecutionTester(
+    workspace = workspace,
     name = "characterTypes",
     types = listOf(
       SampleType(
@@ -212,6 +217,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun enums() = BrevityExecutionTester(
+    workspace = workspace,
     name = "enums",
     rawWitTypeDeclarations = """
       |enum shaker {
@@ -287,6 +293,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun options() = BrevityExecutionTester(
+    workspace = workspace,
     name = "options",
     types = listOf(
       SampleType(
@@ -341,6 +348,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun lists() = BrevityExecutionTester(
+    workspace = workspace,
     name = "lists",
     types = listOf(
       SampleType(
@@ -447,6 +455,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun sizedLists() = BrevityExecutionTester(
+    workspace = workspace,
     name = "sizedLists",
     types = listOf(
       SampleType(
@@ -548,6 +557,7 @@ class BridgeEveryTypeTest {
       32, // max int
     )
     return BrevityExecutionTester(
+      workspace = workspace,
       name = "flags",
       rawWitTypeDeclarations = enumSizes.joinToString(separator = "\n") { story ->
         """
@@ -620,6 +630,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun typeAliases() = BrevityExecutionTester(
+    workspace = workspace,
     name = "typeAliases",
     rawWitTypeDeclarations = """
       |type email-address = string;
@@ -651,6 +662,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun tuples() = BrevityExecutionTester(
+    workspace = workspace,
     name = "tuples",
     rawWitTypeDeclarations = """
       |enum colour-space {
@@ -744,6 +756,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun maps() = BrevityExecutionTester(
+    workspace = workspace,
     name = "maps",
     types = listOf(
       SampleType(
@@ -901,6 +914,7 @@ class BridgeEveryTypeTest {
 
   @Test
   fun alignment() = BrevityExecutionTester(
+    workspace = workspace,
     name = "alignment",
     rawWitTypeDeclarations = """
       |record donut { name: string, sprinkles: bool }
