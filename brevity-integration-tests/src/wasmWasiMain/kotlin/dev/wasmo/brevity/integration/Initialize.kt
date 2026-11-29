@@ -8,6 +8,11 @@ import kotlinx.coroutines.launch
 import wit.wasmo.testing.Calculator
 import wit.wasmo.testing.Stdio
 import wit.wasmo.testing.Streams
+import wit.wasmo.testing.Streams.ReceiverTester
+import wit.wasmo.testing.Streams.SenderTester
+import wit.wasmo.testing.U8Streams
+import wit.wasmo.testing.U8Streams.U8ReceiverTester
+import wit.wasmo.testing.U8Streams.U8SenderTester
 import wit.wasmo.testing.UnitStreams
 import wit.wasmo.testing.UnitStreams.UnitReceiverTester
 import wit.wasmo.testing.UnitStreams.UnitSenderTester
@@ -46,18 +51,33 @@ val actuallyInitialize = run {
     }
 
     override val streams: Streams = object : Streams {
-      override fun createGuestHost(): Pair<Streams.SenderTester, Stream.Receiver<String>> {
+      override fun createGuestHost(): Pair<SenderTester, Stream.Receiver<String>> {
         val stream = Stream<String>()
         return RealSenderTester(stream.sender) to stream.receiver
       }
 
-      override fun createGuestGuest(): Pair<Streams.SenderTester, Streams.ReceiverTester> {
+      override fun createGuestGuest(): Pair<SenderTester, ReceiverTester> {
         val stream = Stream<String>()
         return RealSenderTester(stream.sender) to RealReceiverTester(stream.receiver)
       }
 
       override fun createHostGuest(stream: Stream.Receiver<String>) =
         RealReceiverTester(stream)
+    }
+
+    override val u8Streams: U8Streams = object : U8Streams {
+      override fun createGuestHost(): Pair<U8SenderTester, Stream.Receiver<UByte>> {
+        val stream = Stream<UByte>()
+        return RealU8SenderTester(stream.sender) to stream.receiver
+      }
+
+      override fun createGuestGuest(): Pair<U8SenderTester, U8ReceiverTester> {
+        val stream = Stream<UByte>()
+        return RealU8SenderTester(stream.sender) to RealU8ReceiverTester(stream.receiver)
+      }
+
+      override fun createHostGuest(stream: Stream.Receiver<UByte>) =
+        RealU8ReceiverTester(stream)
     }
 
     override val unitStreams: UnitStreams = object : UnitStreams {

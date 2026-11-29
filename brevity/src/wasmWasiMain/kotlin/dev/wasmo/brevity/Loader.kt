@@ -1,11 +1,13 @@
-@file:OptIn(UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class)
+@file:OptIn(UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class,
+  ExperimentalUnsignedTypes::class
+)
 
 package dev.wasmo.brevity
 
 import kotlin.wasm.unsafe.Pointer
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
 
-/** Load a list of values from linear memory. */
+/** Read a list of values from linear memory. */
 @BrevityInternalApi
 internal interface Loader<T> {
   fun load(
@@ -27,6 +29,19 @@ internal interface Loader<T> {
       list = List(count) { index ->
         binding.load(address + (byteCount * index))
       }
+    }
+  }
+
+  class UByteArrayLoader(
+    private val array: UByteArray,
+    private val offset: Int,
+  ) : Loader<UByte> {
+    override fun load(
+      binding: StreamBinding<UByte>,
+      address: Pointer,
+      count: Int,
+    ) {
+      address.loadByteArray(array.asByteArray(), offset, offset + count)
     }
   }
 

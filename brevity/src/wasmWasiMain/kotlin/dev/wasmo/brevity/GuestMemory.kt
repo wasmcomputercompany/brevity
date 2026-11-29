@@ -35,8 +35,25 @@ fun Pointer.storeString(value: String) {
 }
 
 @BrevityInternalApi
-fun Pointer.storeByteArray(value: ByteArray) {
-  for ((i, element) in value.withIndex()) {
-    (this + i).storeByte(element)
+fun Pointer.loadByteArray(
+  sink: ByteArray,
+  startIndex: Int = 0,
+  endIndex: Int = sink.size,
+) {
+  val p0 = this - startIndex
+  for (i in startIndex until endIndex) {
+    sink[i] = (p0 + i).loadByte()
+  }
+}
+
+@BrevityInternalApi
+fun Pointer.storeByteArray(
+  source: ByteArray,
+  startIndex: Int = 0,
+  endIndex: Int = source.size,
+) {
+  val p0 = this - startIndex
+  for (i in startIndex until endIndex) {
+    (p0 + i).storeByte(source[i])
   }
 }

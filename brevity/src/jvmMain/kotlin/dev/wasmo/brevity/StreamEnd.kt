@@ -1,5 +1,6 @@
 package dev.wasmo.brevity
 
+import com.dylibso.chicory.runtime.Memory
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -11,7 +12,7 @@ internal class StreamEnd<T>(
 ) {
   lateinit var other: StreamEnd<T>
   lateinit var binding: StreamBinding<T>
-  lateinit var memoryAllocator: MemoryAllocator
+  lateinit var bridge: HostBridge
 
   /** A continuation to unblock after accessing the deque. */
   private var continuation: Continuation<Unit>? = null
@@ -259,8 +260,11 @@ internal class StreamEnd<T>(
 
   /** This is an inner class because it needs to know *which memory* it's accessing. */
   inner class GuestMemory(
-    private val address: Int,
+    val address: Int,
   ) : Data<T>() {
+    val memory: Memory
+      get() = bridge.memory
+
     override fun get(pos: Int): T {
       return binding.load(
         address = address + (pos * binding.byteCount),
@@ -269,7 +273,7 @@ internal class StreamEnd<T>(
 
     override fun put(pos: Int, value: T) {
       binding.store(
-        memoryAllocator = memoryAllocator,
+        memoryAllocator = bridge.memoryAllocator,
         address = address + (pos * binding.byteCount),
         value = value,
       )
@@ -295,6 +299,54 @@ internal class StreamEnd<T>(
 
     override fun put(pos: Int, value: T) {
       list += value
+    }
+  }
+
+  class UByteArrayData(
+    val array: UByteArray,
+    val offset: Int,
+  ) : Data<UByte>() {
+    override fun get(pos: Int) = array[offset + pos]
+
+    override fun put(pos: Int, value: UByte) {
+      array[offset + pos] = value
+    }
+
+    override fun load(
+      source: StreamEnd<UByte>.GuestMemory,
+      sourcePos: Int,
+      sinkPos: Int,
+      count: Int,
+    ) {
+      val loaded = source.memory.readBytes(source.address + sourcePos, count)
+      loaded.copyInto(array.asByteArray(), offset + sinkPos, 0, count)
+    }
+
+    override fun store(
+      sourcePos: Int,
+      sink: StreamEnd<UByte>.GuestMemory,
+      sinkPos: Int,
+      count: Int,
+    ) {
+      sink.memory.write(sink.address + sinkPos, array.asByteArray(), offset + sourcePos, count)
+    }
+
+    override fun transfer(
+      sourcePos: Int,
+      sink: Data<UByte>,
+      sinkPos: Int,
+      count: Int,
+    ) {
+      if (sink is UByteArrayData) {
+        array.copyInto(
+          destination = sink.array,
+          destinationOffset = sink.offset + sinkPos,
+          startIndex = offset + sourcePos,
+          endIndex = offset + sourcePos + count,
+        )
+      } else {
+        super.transfer(sourcePos, sink, sinkPos, count)
+      }
     }
   }
 

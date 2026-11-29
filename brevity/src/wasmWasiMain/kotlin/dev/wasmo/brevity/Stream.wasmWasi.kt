@@ -1,4 +1,7 @@
-@file:OptIn(BrevityInternalApi::class, UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class)
+@file:OptIn(
+  BrevityInternalApi::class, UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class,
+  ExperimentalUnsignedTypes::class,
+)
 @file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 
 package dev.wasmo.brevity
@@ -146,7 +149,7 @@ actual class Stream<T> {
       count: Int,
       loader: Loader<T>,
       rendezvous: Boolean = false,
-    ) : Int {
+    ): Int {
       check(!closed) { "closed" }
       val binding = pair.deferredBinding.await()
 
@@ -196,11 +199,25 @@ actual class Stream<T> {
   }
 }
 
+actual suspend fun Stream.Sender<UByte>.sendSome(
+  source: UByteArray,
+  offset: Int,
+  byteCount: Int,
+): Int {
+  return write(
+    count = byteCount,
+    storer = Storer.UByteArrayStorer(source, offset, byteCount),
+  )
+}
 
-actual suspend fun Stream.Receiver<Unit>.receiveUnits(count: Int): Int {
+actual suspend fun Stream.Receiver<UByte>.receive(
+  sink: UByteArray,
+  offset: Int,
+  byteCount: Int,
+): Int {
   return read(
-    count = count,
-    loader = Loader.UnitLoader,
+    count = byteCount,
+    loader = Loader.UByteArrayLoader(sink, offset),
   )
 }
 
@@ -208,5 +225,12 @@ actual suspend fun Stream.Sender<Unit>.sendUnits(count: Int): Int {
   return write(
     count = count,
     storer = Storer.UnitStorer,
+  )
+}
+
+actual suspend fun Stream.Receiver<Unit>.receiveUnits(count: Int): Int {
+  return read(
+    count = count,
+    loader = Loader.UnitLoader,
   )
 }
