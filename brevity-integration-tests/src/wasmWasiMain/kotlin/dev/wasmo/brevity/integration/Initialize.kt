@@ -1,21 +1,17 @@
 package dev.wasmo.brevity.integration
 
-import dev.wasmo.brevity.Stream
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import wit.wasi.cli.v0_3_0.Imports
+import wit.wasi.cli.v0_3_0.host
 import wit.wasmo.testing.Calculator
 import wit.wasmo.testing.Stdio
 import wit.wasmo.testing.Streams
-import wit.wasmo.testing.Streams.ReceiverTester
-import wit.wasmo.testing.Streams.SenderTester
 import wit.wasmo.testing.U8Streams
-import wit.wasmo.testing.U8Streams.U8ReceiverTester
-import wit.wasmo.testing.U8Streams.U8SenderTester
 import wit.wasmo.testing.UnitStreams
-import wit.wasmo.testing.UnitStreams.UnitReceiverTester
-import wit.wasmo.testing.UnitStreams.UnitSenderTester
+import wit.wasmo.testing.WasiP3Streams
 import wit.wasmo.testing.WasmoTesting
 import wit.wasmo.testing.guest
 
@@ -50,50 +46,14 @@ val actuallyInitialize = run {
       return a + b
     }
 
-    override val streams: Streams = object : Streams {
-      override fun createGuestHost(): Pair<SenderTester, Stream.Receiver<String>> {
-        val stream = Stream<String>()
-        return RealSenderTester(stream.sender) to stream.receiver
-      }
+    override val streams: Streams = RealStreams()
 
-      override fun createGuestGuest(): Pair<SenderTester, ReceiverTester> {
-        val stream = Stream<String>()
-        return RealSenderTester(stream.sender) to RealReceiverTester(stream.receiver)
-      }
+    override val u8Streams: U8Streams = RealU8Streams()
 
-      override fun createHostGuest(stream: Stream.Receiver<String>) =
-        RealReceiverTester(stream)
-    }
+    override val unitStreams: UnitStreams = RealUnitStreams()
 
-    override val u8Streams: U8Streams = object : U8Streams {
-      override fun createGuestHost(): Pair<U8SenderTester, Stream.Receiver<UByte>> {
-        val stream = Stream<UByte>()
-        return RealU8SenderTester(stream.sender) to stream.receiver
-      }
-
-      override fun createGuestGuest(): Pair<U8SenderTester, U8ReceiverTester> {
-        val stream = Stream<UByte>()
-        return RealU8SenderTester(stream.sender) to RealU8ReceiverTester(stream.receiver)
-      }
-
-      override fun createHostGuest(stream: Stream.Receiver<UByte>) =
-        RealU8ReceiverTester(stream)
-    }
-
-    override val unitStreams: UnitStreams = object : UnitStreams {
-      override fun createGuestHost(): Pair<UnitSenderTester, Stream.Receiver<Unit>> {
-        val stream = Stream<Unit>()
-        return RealUnitSenderTester(stream.sender) to stream.receiver
-      }
-
-      override fun createGuestGuest(): Pair<UnitSenderTester, UnitReceiverTester> {
-        val stream = Stream<Unit>()
-        return RealUnitSenderTester(stream.sender) to RealUnitReceiverTester(stream.receiver)
-      }
-
-      override fun createHostGuest(stream: Stream.Receiver<Unit>) =
-        RealUnitReceiverTester(stream)
-    }
+    override val wasiP3Streams: WasiP3Streams
+      get() = RealWasiP3Streams(Imports.host.stdout)
 
     override suspend fun parallelSleep(coroutineCount: UInt, durationMillis: ULong) {
       coroutineScope {

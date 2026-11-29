@@ -69,13 +69,19 @@ interface unit-streams {
   create-guest-guest: func() -> tuple<unit-sender-tester, unit-receiver-tester>;
 }
 
+/// Test behavior of stdout and stderr.
+interface wasi-p3-streams {
+  print-sequence: async func(start-index: s32, end-index: s32);
+}
+
 world wasmo-testing {
   export calculator;
-  export stdio;
-  export streams;
-  export u8-streams;
-  export unit-streams;
-  export sum: func(a: s64, b: s64) -> s64;
   export concat: func(a: string, b: string) -> string;
   export parallel-sleep: async func(coroutine-count: u32, duration-millis: u64);
+  export stdio;
+  export streams;
+  export sum: func(a: s64, b: s64) -> s64;
+  export u8-streams;
+  export unit-streams;
+  export wasi-p3-streams;
 }
