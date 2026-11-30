@@ -81,9 +81,9 @@ actual class Stream<T> {
       }
 
       sender.end.binding = binding
-      sender.end.memoryAllocator = bridge.memoryAllocator
+      sender.end.bridge = bridge
       receiver.end.binding = binding
-      receiver.end.memoryAllocator = bridge.memoryAllocator
+      receiver.end.bridge = bridge
     }
 
     actual suspend fun awaitSend() {
@@ -125,14 +125,36 @@ actual class Stream<T> {
   }
 }
 
-actual suspend fun Stream.Receiver<Unit>.receiveUnits(count: Int): Int {
+actual suspend fun Stream.Sender<UByte>.sendSome(
+  source: UByteArray,
+  offset: Int,
+  byteCount: Int,
+): Int {
+  return end.hostTransfer(
+    data = StreamEnd.UByteArrayData(source, offset),
+    count = byteCount,
+  )
+}
+
+actual suspend fun Stream.Receiver<UByte>.receive(
+  sink: UByteArray,
+  offset: Int,
+  byteCount: Int,
+): Int {
+  return end.hostTransfer(
+    data = StreamEnd.UByteArrayData(sink, offset),
+    count = byteCount,
+  )
+}
+
+actual suspend fun Stream.Sender<Unit>.sendUnits(count: Int): Int {
   return end.hostTransfer(
     data = StreamEnd.UnitData,
     count = count,
   )
 }
 
-actual suspend fun Stream.Sender<Unit>.sendUnits(count: Int): Int {
+actual suspend fun Stream.Receiver<Unit>.receiveUnits(count: Int): Int {
   return end.hostTransfer(
     data = StreamEnd.UnitData,
     count = count,

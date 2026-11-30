@@ -1,4 +1,8 @@
-@file:OptIn(UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class)
+@file:OptIn(
+  UnsafeWasmMemoryApi::class,
+  ExperimentalWasmInterop::class,
+  ExperimentalUnsignedTypes::class,
+)
 
 package dev.wasmo.brevity
 
@@ -6,7 +10,7 @@ import kotlin.wasm.unsafe.MemoryAllocator
 import kotlin.wasm.unsafe.Pointer
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
 
-/** Store a list of values into linear memory. */
+/** Write a list of values into linear memory. */
 @BrevityInternalApi
 internal interface Storer<T> {
   fun store(
@@ -27,6 +31,20 @@ internal interface Storer<T> {
       for ((i, element) in list.withIndex()) {
         binding.store(memoryAllocator, address + i * byteCount, element)
       }
+    }
+  }
+
+  class UByteArrayStorer<T>(
+    private val array: UByteArray,
+    private val offset: Int,
+    private val count: Int,
+  ) : Storer<T> {
+    override fun store(
+      binding: StreamBinding<T>,
+      memoryAllocator: MemoryAllocator,
+      address: Pointer,
+    ) {
+      address.storeByteArray(array.asByteArray(), offset, offset + count)
     }
   }
 

@@ -1,4 +1,5 @@
 @file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
+@file:OptIn(ExperimentalUnsignedTypes::class)
 
 package dev.wasmo.brevity
 
@@ -211,41 +212,6 @@ suspend fun <T> Stream.Sender<T>.send(value: T): Boolean {
 }
 
 /**
- * Attempt to send up to [byteCount] bytes from [source] starting at [offset], and return the total
- * number of bytes sent.
- *
- * This suspends until at least one byte is sent.
- *
- * If the receive stream is closed, this immediately sets [receiverClosed] to true and returns
- * 0.
- *
- * @param byteCount the maximum number of bytes to send. This may be zero, in which case the call
- *   will suspend until the receiver calls [Stream.Receiver.receive].
- * @throws IllegalStateException if this [Stream.Sender] is closed.
- */
-suspend fun Stream.Sender<Byte>.sendSome(
-  source: ByteArray,
-  offset: Int = 0,
-  byteCount: Int = source.size,
-): Int {
-  return sendSome(List(byteCount) { source[offset + it] })
-}
-
-/**
- * Attempt to send up to [count] unit values.
- *
- * This suspends until at least one value is sent.
- *
- * This returns the number of unit values sent. If the receive stream is closed, this immediately
- * sets [receiverClosed] to true and returns 0.
- *
- * @param count the maximum number of values to send. This may be zero, in which case the call
- *   will suspend until the receiver calls [Stream.Receiver.receive] with a non-zero count.
- * @throws IllegalStateException if this [Stream.Sender] is closed.
- */
-expect suspend fun Stream.Sender<Unit>.sendUnits(count: Int = 1): Int
-
-/**
  * Receive a single element and return it.
  *
  * This suspends until an element is received.
@@ -260,6 +226,25 @@ suspend fun <T : Any> Stream.Receiver<T>.receiveOrNull(): T? {
 }
 
 /**
+ * Attempt to send up to [byteCount] bytes from [source] starting at [offset], and return the total
+ * number of bytes sent.
+ *
+ * This suspends until at least one byte is sent.
+ *
+ * If the receive stream is closed, this immediately sets [receiverClosed] to true and returns
+ * 0.
+ *
+ * @param byteCount the maximum number of bytes to send. This may be zero, in which case the call
+ *   will suspend until the receiver calls [Stream.Receiver.receive].
+ * @throws IllegalStateException if this [Stream.Sender] is closed.
+ */
+expect suspend fun Stream.Sender<UByte>.sendSome(
+  source: UByteArray,
+  offset: Int = 0,
+  byteCount: Int = source.size,
+): Int
+
+/**
  * Receive up to [byteCount] bytes and write them to [sink] starting at [offset].
  *
  * This suspends until at least one byte is received.
@@ -271,17 +256,25 @@ suspend fun <T : Any> Stream.Receiver<T>.receiveOrNull(): T? {
  *   call will suspend until the sender calls [Stream.Sender.send] with a non-empty list.
  * @throws IllegalStateException if this [Stream.Receiver] is closed.
  */
-suspend fun Stream.Receiver<Byte>.receive(
-  sink: ByteArray,
+expect suspend fun Stream.Receiver<UByte>.receive(
+  sink: UByteArray,
   offset: Int = 0,
   byteCount: Int = sink.size,
-): Int {
-  val values = receive(byteCount)
-  for (i in 0 until values.size) {
-    sink[offset + i] = values[i]
-  }
-  return values.size
-}
+): Int
+
+/**
+ * Attempt to send up to [count] unit values.
+ *
+ * This suspends until at least one value is sent.
+ *
+ * This returns the number of unit values sent. If the receive stream is closed, this immediately
+ * sets [receiverClosed] to true and returns 0.
+ *
+ * @param count the maximum number of values to send. This may be zero, in which case the call
+ *   will suspend until the receiver calls [Stream.Receiver.receive] with a non-zero count.
+ * @throws IllegalStateException if this [Stream.Sender] is closed.
+ */
+expect suspend fun Stream.Sender<Unit>.sendUnits(count: Int = 1): Int
 
 /**
  * Receive up to [count] unit values.

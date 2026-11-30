@@ -41,6 +41,20 @@ interface streams {
   create-guest-guest: func() -> tuple<sender-tester, receiver-tester>;
 }
 
+interface u8-streams {
+  resource u8-sender-tester {
+    send-some: async func(values: list<u8>, offset: s32, count: s32, fast: bool) -> s32;
+  }
+
+  resource u8-receiver-tester {
+    receive: async func(values-size: s32, offset: s32, count: s32, fast: bool) -> list<u8>;
+  }
+
+  create-guest-host: func() -> tuple<u8-sender-tester, stream<u8>>;
+  create-host-guest: func(%stream: stream<u8>) -> u8-receiver-tester;
+  create-guest-guest: func() -> tuple<u8-sender-tester, u8-receiver-tester>;
+}
+
 interface unit-streams {
   resource unit-sender-tester {
     send-some: async func(count: s32, fast: bool) -> s32;
@@ -59,6 +73,7 @@ world wasmo-testing {
   export calculator;
   export stdio;
   export streams;
+  export u8-streams;
   export unit-streams;
   export sum: func(a: s64, b: s64) -> s64;
   export concat: func(a: string, b: string) -> string;
