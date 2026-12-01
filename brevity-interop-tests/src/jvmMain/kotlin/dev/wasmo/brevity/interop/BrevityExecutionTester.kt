@@ -4,7 +4,6 @@ import dev.wasmo.brevity.collectNoIssuesOrThrow
 import dev.wasmo.brevity.kotlin.generator.WitBridgeGenerator
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import okio.Path
@@ -98,7 +97,6 @@ class BrevityExecutionTester(
 
   private suspend fun generate() {
     coroutineScope {
-      launch { generateKotlinProject() }
       launch { generateBrevityKotlinModule() }
       launch { generateGuestAppKotlinModule() }
       launch { generateHostAppKotlinModule() }
@@ -189,64 +187,6 @@ class BrevityExecutionTester(
     }
   }
 
-  suspend fun generateKotlinProject() {
-    phase("generateKotlinProject") {
-      fileSystem.createDirectories(layout.root)
-      fileSystem.write(layout.root / "project.yaml") {
-        writeUtf8(
-          """
-          |modules:
-          |  - ./*/*-brevity
-          |  - ./*/*-guest
-          |  - ./*/*-host
-          |
-          """.trimMargin(),
-        )
-      }
-      fileSystem.write(layout.root / "common.module-template.yaml") {
-        writeUtf8(
-          """
-          |settings:
-          |  kotlin:
-          |    version: 2.5.0-RC
-          |  jvm:
-          |    jdk:
-          |      version: 25
-          |
-          |repositories:
-          |  - mavenLocal
-          |
-          """.trimMargin(),
-        )
-      }
-      fileSystem.write(layout.root / "libs.versions.toml") {
-        writeUtf8(
-          """
-          |[versions]
-          |assertk = "0.28.1"
-          |brevity = "0-testing"
-          |chicory = "1.7.5"
-          |coroutines = "1.11.0"
-          |okio = "3.18.2"
-          |
-          |[libraries]
-          |assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }
-          |brevity = { module = "dev.wasmo.brevity:brevity", version.ref = "brevity" }
-          |brevity-wasi = { module = "dev.wasmo.brevity:brevity-wasi", version.ref = "brevity" }
-          |brevity-wasi-p1 = { module = "dev.wasmo.brevity:brevity-wasi-p1", version.ref = "brevity" }
-          |brevity-wasi-p2 = { module = "dev.wasmo.brevity:brevity-wasi-p2", version.ref = "brevity" }
-          |brevity-wasi-p3 = { module = "dev.wasmo.brevity:brevity-wasi-p3", version.ref = "brevity" }
-          |chicory-runtime = { module = "com.dylibso.chicory:runtime", version.ref = "chicory" }
-          |coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
-          |coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
-          |okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
-          |
-          """.trimMargin(),
-        )
-      }
-    }
-  }
-
   suspend fun writeExtraFiles() {
     for ([path, content] in extraBrevityFiles) {
       phase("writeExtraFiles") {
@@ -318,15 +258,6 @@ class BrevityExecutionTester(
   suspend fun generateGuestAppRustCargoToml() {
     phase("generateGuestAppRustCargoToml") {
       fileSystem.createDirectories(layout.rust)
-      // Create one cargo workspace for every generated test. Dependencies compile once.
-      fileSystem.write(layout.root / "Cargo.toml") {
-        writeUtf8("""
-        |[workspace]
-        | resolver = "3"
-        | members = ["*/rust"]
-        |
-        """.trimMargin())
-      }
       fileSystem.write(layout.rust / "Cargo.toml") {
         writeUtf8(
           """
