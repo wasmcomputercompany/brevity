@@ -26,7 +26,10 @@ class BrevityTesterRunner(testClass: Class<*>): BlockJUnit4ClassRunner(testClass
     return object : Statement() {
       override fun evaluate() {
         val tester = method.invokeExplosively(test) as BrevityExecutionTester
-        runTest { tester.execute() }
+        runTest {
+          tester.workspace.build(listOf(tester))
+          tester.execute()
+        }
       }
     }
   }

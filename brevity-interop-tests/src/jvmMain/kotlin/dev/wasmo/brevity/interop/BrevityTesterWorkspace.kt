@@ -6,6 +6,8 @@ import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import okio.Buffer
@@ -27,13 +29,71 @@ import okio.source
  */
 class BrevityTesterWorkspace(
   fileSystem: FileSystem = FileSystem.SYSTEM,
-  val root: Path = "build/BrevityExecutionTester".toPath(),
+  /** Labels the workspace, typically the test class that owns it. */
+  val name: String,
+  val root: Path = "build/BrevityTester".toPath(),
   private val testRepository: Path = "build/testRepository".toPath(),
 ) {
   /** Skips unchanged writes and tracks written files so stale files can be swept. */
   val fileSystem: WriteOnlyIfChangedFileSystem = WriteOnlyIfChangedFileSystem(fileSystem)
 
   fun layout(name: String) = ProjectLayout(root = root, name = name)
+
+  /**
+   * Generates [testers] and builds them together: One Kotlin Toolchain build and one Cargo build,
+   * however many testers there are.
+   */
+  suspend fun build(testers: List<BrevityExecutionTester>) {
+    require(testers.all {it.workspace == this})
+
+    // TODO: One at a time until the common files are pulled in here
+    for (tester in testers) {
+      tester.generateAndSweep()
+    }
+
+    val layouts = testers.map { it.layout }
+    coroutineScope {
+      // Don't run The Kotlin Toolchain in parallel; that's currently broken at the moment.
+      // https://kotlinlang.slack.com/archives/C062WG3A7T8/p1787598848694559
+      // Instead compile both the guest and host as one build invocation.
+      launch {
+        // Compile Kotlin Host and Guest
+        executeCommand(
+          name,
+          "compileKotlin",
+          root,
+          "kotlin",
+          "build",
+          *layouts.flatMap { listOf(it.host.name, it.guest.name) }
+            .flatMap { listOf("--module", it) }.toTypedArray(),
+        )
+        // Package Kotlin Host
+        executeCommand(
+          name,
+          "packageKotlinHost",
+          root,
+          "kotlin",
+          "package",
+          *layouts.flatMap { listOf("--module", it.host.name) }.toTypedArray(),
+        )
+      }
+
+      // Compile Rust Guest
+      launch {
+        // Generate .wasm components from Rust sources
+        executeCommand(
+          name,
+          "compileRust(step=cargo)",
+          root,
+          "cargo",
+          "build",
+          "--target=wasm32-wasip3",
+          "--release",
+          *layouts.flatMap { listOf("--package", it.rustPackage) }.toTypedArray()
+        )
+      }
+    }
+  }
 
   /** Runs [block] on the IO dispatcher and prints if the phase is slow. */
   suspend fun <T> timed(owner: String, phase: String, block: suspend CoroutineScope.() -> T): T {

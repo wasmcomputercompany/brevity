@@ -36,7 +36,7 @@ class BrevityExecutionTester(
 
   private val fileSystem: WriteOnlyIfChangedFileSystem = workspace.fileSystem
 
-  private val layout: ProjectLayout = workspace.layout(name)
+  internal val layout: ProjectLayout = workspace.layout(name)
 
   private val testFunctions: List<TestFunction> = buildList {
     for (functionParent in FunctionParent.entries) {
@@ -60,12 +60,39 @@ class BrevityExecutionTester(
   suspend fun execute() {
     val start = TimeSource.Monotonic.markNow()
     try {
-      generate()
-      sweep()
-      buildAndRun()
+      val hostKtJar = "../build/tasks/_$name-host_executableJarJvm/$name-host-jvm-executable.jar"
+      coroutineScope {
+        launch {
+          executeKotlinHost(
+            "executeKotlinHost(guest=kt)",
+            hostKtJar,
+            "../build/artifacts/CompiledWebArtifact/$name-guestwasmWasidebug/kotlin-output/$name-guest.wasm",
+          )
+        }
+
+        launch {
+          unbundleRustGuest()
+          executeKotlinHost(
+            "executeKotlinHost(guest=rs)",
+            hostKtJar,
+            "rust/target/unbundled/unbundled-module0.wasm",
+          )
+        }
+      }
     } finally {
       val elapsed = TimeSource.Monotonic.markNow() - start
-      println("$name.total took $elapsed")
+      println("$name.execute took $elapsed")
+    }
+  }
+
+  suspend fun generateAndSweep() {
+    val start = TimeSource.Monotonic.markNow()
+    try {
+      generate()
+      sweep()
+    } finally {
+      val elapsed = TimeSource.Monotonic.markNow() - start
+      println("$name.generateAndSweep took $elapsed")
     }
   }
 
@@ -100,46 +127,6 @@ class BrevityExecutionTester(
           testFunctions = testFunctions,
           extraImports = listOf("wasi:clocks/monotonic-clock@0.3.0"),
         ).generate()
-      }
-    }
-  }
-
-  private suspend fun buildAndRun() {
-    coroutineScope {
-      // Don't run The Kotlin Toolchain in parallel; that's currently broken at the moment.
-      // https://kotlinlang.slack.com/archives/C062WG3A7T8/p1787598848694559
-      // Instead compile both the guest and host as one build invocation.
-      val kotlinBuild = launch { compileKotlin() }
-      val hostKtJar = async {
-        kotlinBuild.join()
-        packageKotlinHost()
-        "../build/tasks/_$name-host_executableJarJvm/$name-host-jvm-executable.jar"
-      }
-
-      val guestKtWasm = async {
-        kotlinBuild.join()
-        "../build/artifacts/CompiledWebArtifact/$name-guestwasmWasidebug/kotlin-output/$name-guest.wasm"
-      }
-
-      val guestRsWasm = async {
-        compileRustGuest()
-        "rust/target/unbundled/unbundled-module0.wasm"
-      }
-
-      launch {
-        executeKotlinHost(
-          "executeKotlinHost(guest=kt)",
-          hostKtJar.await(),
-          guestKtWasm.await(),
-        )
-      }
-
-      launch {
-        executeKotlinHost(
-          "executeKotlinHost(guest=rs)",
-          hostKtJar.await(),
-          guestRsWasm.await(),
-        )
       }
     }
   }
@@ -409,30 +396,6 @@ class BrevityExecutionTester(
     }
   }
 
-  suspend fun compileKotlin() {
-    executeCommand(
-      "compileKotlin",
-      layout.root,
-      "kotlin",
-      "build",
-      "--module",
-      "$name-host",
-      "--module",
-      "$name-guest",
-    )
-  }
-
-  suspend fun packageKotlinHost() {
-    executeCommand(
-      "packageKotlinHost",
-      layout.root,
-      "kotlin",
-      "package",
-      "--module",
-      "$name-host",
-    )
-  }
-
   suspend fun executeKotlinHost(
     name: String,
     hostJar: String,
@@ -448,17 +411,7 @@ class BrevityExecutionTester(
     )
   }
 
-  suspend fun compileRustGuest() {
-    // Generate .wasm components from Rust sources
-    executeCommand(
-      "compileRust(step=cargo)",
-      layout.rust,
-      "cargo",
-      "build",
-      "--target=wasm32-wasip3",
-      "--release",
-    )
-
+  suspend fun unbundleRustGuest() {
     // Unbundle the .wasm component into a .wasm core module
     executeCommand(
       "compileRust(step=unbundle)",

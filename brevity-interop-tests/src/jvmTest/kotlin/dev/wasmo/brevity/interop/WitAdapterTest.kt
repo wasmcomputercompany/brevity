@@ -7,7 +7,7 @@ import org.junit.runner.RunWith
 
 @RunWith(BrevityTesterRunner::class)
 class WitAdapterTest {
-  private val workspace = BrevityTesterWorkspace()
+  private val workspace = BrevityTesterWorkspace(name = this.javaClass.simpleName)
 
   @Test
   fun happyPath() = BrevityExecutionTester(
