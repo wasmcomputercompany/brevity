@@ -2,6 +2,7 @@ package dev.wasmo.brevity.interop
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +109,10 @@ class BrevityTesterWorkspace(
       val start = TimeSource.Monotonic.markNow()
       try {
         block()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Throwable) {
+        throw StepFailure(owner, phase, e)
       } finally {
         val elapsed = TimeSource.Monotonic.markNow() - start
         if (elapsed > 100.milliseconds) {
@@ -234,20 +239,32 @@ class BrevityTesterWorkspace(
         process.destroyForcibly()
       }
       if (exitCode != 0) {
-        stdout.join()
-        stderr.join()
-        throw AssertionError(
-          """
+        val out = stdout.await().readUtf8()
+        val err = stderr.await().readUtf8()
+        throw CommandFailure(
+          output = out + err,
+          message = """
           |expected process $owner.$phase to return normally with 0 but was $exitCode
           |
           |stdout:
-          |${stdout.await().readUtf8().replace("\n", "\n  ")}
+          |${out.replace("\n", "\n  ")}
           |
           |stderr:
-          |${stderr.await().readUtf8().replace("\n", "\n  ")}
+          |${err.replace("\n", "\n  ")}
           """.trimMargin(),
         )
       }
     }
   }
 }
+
+/** A command exited with a failure. [output] is everything printed. */
+class CommandFailure(message: String, private val output: String) : AssertionError(message) {
+  /** True if the Kotlin Toolchain or Cargo named [layout]'s project as the one that failed. */
+  fun blames(layout: ProjectLayout): Boolean {
+    return listOf(layout.brevity, layout.host, layout.guest).any { "Task ':${it.name}:" in output } ||
+      "could not compile `${layout.rustPackage}`" in output
+  }
+}
+
+class StepFailure(val owner: String, phase: String, cause: Throwable) : AssertionError("$owner.$phase failed", cause)

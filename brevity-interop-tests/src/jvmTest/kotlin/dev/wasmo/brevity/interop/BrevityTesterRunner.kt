@@ -66,7 +66,15 @@ class BrevityTesterRunner(testClass: Class<*>): BlockJUnit4ClassRunner(testClass
   override fun methodInvoker(method: FrameworkMethod, test: Any): Statement {
     return object : Statement() {
       override fun evaluate() {
-        buildFailure?.let { throw it }
+        val tester = testers[method]
+        buildFailure?.let { failure ->
+          // Only the testers that broke the build report it. The others just name them.
+          val blamed = testers.values.filter {
+            (failure is StepFailure && failure.owner == it.name)
+              || (failure.cause as? CommandFailure)?.blames(it.layout) == true }
+          if (blamed.isEmpty() || tester in blamed) throw failure
+          throw AssertionError("Not built. The build stopped when ${blamed.joinToString { it.name }} failed.")
+        }
         runTest(timeout = 2.minutes) { testers.getValue(method).execute() }
       }
     }
