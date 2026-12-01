@@ -343,6 +343,7 @@ class BrevityExecutionTester(
   }
 
   suspend fun unbundleRustGuest() {
+    val component = workspace.root / "target/wasm32-wasip3/release/brevity_testing_${name}.wasm"
     // Unbundle the .wasm component into a .wasm core module
     executeCommand(
       "compileRust(step=unbundle)",
@@ -354,7 +355,7 @@ class BrevityExecutionTester(
       "target/unbundled/",
       "--output",
       "target/unbundled/component.wasm",
-      "../../target/wasm32-wasip3/release/brevity_testing_${name}.wasm",
+      component.relativeTo(layout.rust).toString(),
     )
   }
 

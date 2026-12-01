@@ -31,13 +31,16 @@ class BrevityTesterWorkspace(
   fileSystem: FileSystem = FileSystem.SYSTEM,
   /** Labels the workspace, typically the test class that owns it. */
   val name: String,
+  /** The Cargo workspace is homed at root while the Kotlin Toolchain projects are homed inside. */
   val root: Path = "build/BrevityTester".toPath(),
   private val testRepository: Path = "build/testRepository".toPath(),
 ) {
   /** Skips unchanged writes and tracks written files so stale files can be swept. */
   val fileSystem: WriteOnlyIfChangedFileSystem = WriteOnlyIfChangedFileSystem(fileSystem)
 
-  fun layout(name: String) = ProjectLayout(root = root, name = name)
+  private val kotlinProject: Path = root / name
+
+  fun layout(name: String) = ProjectLayout(root = kotlinProject, name = name)
 
   /**
    * Generates [testers] and builds them together: One Kotlin Toolchain build and one Cargo build,
@@ -64,7 +67,7 @@ class BrevityTesterWorkspace(
         executeCommand(
           name,
           "compileKotlin",
-          root,
+          kotlinProject,
           "kotlin",
           "build",
           *layouts.flatMap { listOf(it.host.name, it.guest.name) }
@@ -74,7 +77,7 @@ class BrevityTesterWorkspace(
         executeCommand(
           name,
           "packageKotlinHost",
-          root,
+          kotlinProject,
           "kotlin",
           "package",
           *layouts.flatMap { listOf("--module", it.host.name) }.toTypedArray(),
@@ -117,8 +120,8 @@ class BrevityTesterWorkspace(
   /** Generate the common Kotlin project components for this test workspace. */
   private suspend fun generateKotlinProject() {
     timed(name, "generateKotlinProject") {
-      fileSystem.createDirectories(root)
-      fileSystem.write(root / "project.yaml") {
+      fileSystem.createDirectories(kotlinProject)
+      fileSystem.write(kotlinProject / "project.yaml") {
         writeUtf8(
           """
           |modules:
@@ -129,7 +132,7 @@ class BrevityTesterWorkspace(
           """.trimMargin(),
         )
       }
-      fileSystem.write(root / "common.module-template.yaml") {
+      fileSystem.write(kotlinProject / "common.module-template.yaml") {
         writeUtf8(
           """
           |settings:
@@ -145,7 +148,7 @@ class BrevityTesterWorkspace(
           """.trimMargin(),
         )
       }
-      fileSystem.write(root / "libs.versions.toml") {
+      fileSystem.write(kotlinProject / "libs.versions.toml") {
         writeUtf8(
           """
           |[versions]
@@ -181,7 +184,7 @@ class BrevityTesterWorkspace(
         writeUtf8("""
         |[workspace]
         | resolver = "3"
-        | members = ["*/rust"]
+        | members = ["*/*/rust"]
         |
         """.trimMargin(),
         )
