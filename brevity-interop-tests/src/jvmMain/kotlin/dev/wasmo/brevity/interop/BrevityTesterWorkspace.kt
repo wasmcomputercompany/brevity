@@ -19,7 +19,7 @@ import okio.source
 
 /**
  * Where testers generate, build, and execute their projects. Testers that share a workspace share
- * the same Kotlin Toolchain project and Cargo workspace
+ * the same Kotlin Toolchain project and Cargo workspace.
  *
  * Brevity's runtime is resolved as 0-testing from build/testRepository. Gradle's jvmTest publishes
  * and syncs it there before running. To run these tests outside of Gradle sync it first:
