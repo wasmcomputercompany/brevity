@@ -3,6 +3,11 @@ package dev.wasmo.brevity.wasi.p3
 import dev.wasmo.brevity.Future
 import dev.wasmo.brevity.Result
 import dev.wasmo.brevity.Stream
+import dev.wasmo.brevity.okio.readAll
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import okio.sink
 import wit.wasi.cli.v0_3_0.Environment
 import wit.wasi.cli.v0_3_0.ErrorCode
 import wit.wasi.cli.v0_3_0.Exit
@@ -31,18 +36,37 @@ import wit.wasi.sockets.v0_3_0.Types as SocketsTypes
  *
  * Note: when Rust panics, it checks [environment] for `RUST_BACKTRACE=1`.
  */
-class RealWasiP3Host : Imports.Host {
+class RealWasiP3Host(
+  private val scope: CoroutineScope,
+  private val ioDispatcher: CoroutineContext,
+) : Imports.Host {
   override val environment: Environment = RealEnvironment()
   override val exit: Exit
     get() = TODO("Not yet implemented")
   override val stdin: Stdin
     get() = TODO("Not yet implemented")
-  override val stdout: Stdout
-    get() = TODO("Not yet implemented")
+  override val stdout: Stdout = object : Stdout {
+    override fun writeViaStream(
+      data_: Stream.Receiver<UByte>,
+    ): Future.Receiver<Result<*, ErrorCode>> {
+      val [sender, receiver] = Future<Result<*, ErrorCode>>()
+      scope.launch {
+        System.out.sink().use { systemErr -> data_.readAll(systemErr, ioDispatcher) }
+        sender.complete(Result.Ok(Unit))
+      }
+      return receiver
+    }
+  }
+
   override val stderr: Stderr = object : Stderr {
-    override fun writeViaStream(data_: Stream.Receiver<UByte>): Future.Receiver<Result<*, ErrorCode>> {
-      val (sender, receiver) = Future<Result<*, ErrorCode>>()
-      // TODO: actually write.
+    override fun writeViaStream(
+      data_: Stream.Receiver<UByte>,
+    ): Future.Receiver<Result<*, ErrorCode>> {
+      val [sender, receiver] = Future<Result<*, ErrorCode>>()
+      scope.launch {
+        System.err.sink().use { systemErr -> data_.readAll(systemErr, ioDispatcher) }
+        sender.complete(Result.Ok(Unit))
+      }
       return receiver
     }
   }
