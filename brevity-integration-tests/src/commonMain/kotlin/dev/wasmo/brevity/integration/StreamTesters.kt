@@ -44,7 +44,7 @@ internal class RealSenderTester(
   }
 
   override suspend fun cancelSend() {
-    currentJobs.single().cancel()
+    currentJobs.first().cancel()
   }
 
   override fun closeOrFail(): Result<*, Streams.Failure> {
@@ -91,7 +91,7 @@ internal class RealReceiverTester(
   }
 
   override suspend fun cancelReceive() {
-    currentJobs.single().cancel()
+    currentJobs.first().cancel()
   }
 
   override fun closeOrFail(): Result<*, Streams.Failure> {

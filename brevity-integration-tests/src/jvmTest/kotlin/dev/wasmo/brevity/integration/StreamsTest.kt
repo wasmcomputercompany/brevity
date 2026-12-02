@@ -28,7 +28,7 @@ import wit.wasmo.testing.Streams
  */
 @Burst
 class StreamsTest(
-  private val orientation: Orientation = Orientation.HostToHost,
+  private val orientation: Orientation,
 ) {
   @Test
   fun `happy path`() = runTest {
@@ -160,7 +160,7 @@ class StreamsTest(
       },
       async {
         delayUntil(3.seconds)
-        receiver.cancelReceive() // Unblock receive1.
+        receiver.cancelReceive() // Unblock the first receive.
       },
     )
   }
@@ -185,7 +185,7 @@ class StreamsTest(
       },
       async {
         delayUntil(3.seconds)
-        sender.cancelSend() // Unblock send1.
+        sender.cancelSend() // Unblock the first send.
       },
     )
   }
@@ -210,7 +210,7 @@ class StreamsTest(
       },
       async {
         delayUntil(3.seconds)
-        receiver.cancelReceive() // Unblock receive1.
+        receiver.cancelReceive() // Unblock the first receive.
       },
     )
   }
@@ -497,6 +497,48 @@ class StreamsTest(
         val result = receiver.receive(2)
         assertThat(result).containsExactly("a", "b")
         receiver.closeOrFail()
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  @Test
+  fun `send returns 0 when receiver is closed`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(0)
+        assertThat(sender.isReceiverClosed()).isTrue()
+      },
+      async {
+        delayUntil(2.seconds)
+        receiver.closeReceiver()
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  @Test
+  fun `receive returns empty list when sender is closed`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertThat(receiver.receive(3)).isEmpty()
+        assertThat(receiver.isSenderClosed()).isTrue()
+      },
+      async {
+        delayUntil(2.seconds)
+        sender.closeSender()
       },
     )
 
