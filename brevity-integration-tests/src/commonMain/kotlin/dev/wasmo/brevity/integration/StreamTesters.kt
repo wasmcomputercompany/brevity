@@ -6,6 +6,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.supervisorScope
 import wit.wasmo.testing.Streams
 import wit.wasmo.testing.Streams.ReceiverTester
 import wit.wasmo.testing.Streams.SenderTester
@@ -13,7 +14,7 @@ import wit.wasmo.testing.Streams.SenderTester
 internal class RealSenderTester(
   private val sender: Stream.Sender<String>,
 ) : SenderTester() {
-  private var currentSendJob: Job? = null
+  private var currentJobs = ArrayDeque<Job>()
 
   override fun isReceiverClosed() = sender.receiverClosed
 
@@ -27,20 +28,23 @@ internal class RealSenderTester(
   }
 
   override suspend fun sendSomeOrFail(values: List<String>): Result<Int, Streams.Failure> {
-    currentSendJob = currentCoroutineContext()[Job]
-    return try {
+    return supervisorScope {
       coroutineScope {
-        Result.Ok(sender.sendSome(values))
+        val job = currentCoroutineContext()[Job]!!
+        currentJobs += job
+        try {
+          Result.Ok(sender.sendSome(values))
+        } catch (e: Throwable) {
+          e.toResultOrNull() ?: throw e
+        } finally {
+          currentJobs -= job
+        }
       }
-    } catch (e: Throwable) {
-      return e.toResultOrNull() ?: throw e
-    } finally {
-      currentSendJob = null
     }
   }
 
   override suspend fun cancelSend() {
-    currentSendJob?.cancel()
+    currentJobs.single().cancel()
   }
 
   override fun closeOrFail(): Result<*, Streams.Failure> {
@@ -56,7 +60,7 @@ internal class RealSenderTester(
 internal class RealReceiverTester(
   private val receiver: Stream.Receiver<String>,
 ) : ReceiverTester() {
-  private var currentReceiveJob: Job? = null
+  private var currentJobs = ArrayDeque<Job>()
 
   override fun isSenderClosed() = receiver.senderClosed
 
@@ -70,20 +74,24 @@ internal class RealReceiverTester(
   }
 
   override suspend fun receiveOrFail(count: Int): Result<List<String>, Streams.Failure> {
-    currentReceiveJob = currentCoroutineContext()[Job]
-    return try {
+    return supervisorScope {
       coroutineScope {
-        Result.Ok(receiver.receive(count))
+        val job = coroutineContext[Job]!!
+        currentJobs += job
+        try {
+          val received = receiver.receive(count)
+          Result.Ok(received)
+        } catch (e: Throwable) {
+          e.toResultOrNull() ?: throw e
+        } finally {
+          currentJobs -= job
+        }
       }
-    } catch (e: Throwable) {
-      e.toResultOrNull() ?: throw e
-    } finally {
-      currentReceiveJob = null
     }
   }
 
   override suspend fun cancelReceive() {
-    currentReceiveJob?.cancel()
+    currentJobs.single().cancel()
   }
 
   override fun closeOrFail(): Result<*, Streams.Failure> {
