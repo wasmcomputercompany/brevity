@@ -65,9 +65,29 @@ class RootTask(
    *
    * @throws CancellationException
    */
-  suspend fun awaitStreamProgress(streamIndex: Int): PackedCopyResult {
+  suspend fun awaitStreamProgress(
+    streamEndId: StreamEndId,
+    binding: StreamBinding<*>,
+    streamIndex: Int,
+  ): PackedCopyResult {
     val result = suspendCancellableCoroutine { continuation ->
       streamContinuations[streamIndex] = continuation
+
+      // If the enclosing job is canceled while awaiting progress, cancel the transfer.
+      continuation.invokeOnCancellation {
+        val cancelResultInt = when (streamEndId) {
+          StreamEndId.FutureRead, StreamEndId.StreamRead -> binding.cancelRead(streamIndex)
+          StreamEndId.FutureWrite, StreamEndId.StreamWrite -> binding.cancelWrite(streamIndex)
+        }
+        val cancelResult = PackedCopyResult(cancelResultInt.toUInt())
+
+        // TODO: this posts a runnable to the Task's dispatcher. That won't execute if we're
+        //    currently on a different dispatcher. Fix is to use threads to implement suspend.
+        if (cancelResult != PackedCopyResult.Blocked) {
+          val toResume = streamContinuations.remove(streamIndex) ?: return@invokeOnCancellation
+          toResume.resume(cancelResult)
+        }
+      }
     }
     check(result != PackedCopyResult.Blocked)
     return result
