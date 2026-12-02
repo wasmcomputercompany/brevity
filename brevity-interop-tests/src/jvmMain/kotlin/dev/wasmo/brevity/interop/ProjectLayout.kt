@@ -38,4 +38,6 @@ class ProjectLayout(
     get() = path / "rust"
   val rustSrc: Path
     get() = rust / "src"
+  val rustPackage: String
+    get() = "brevity-testing-$name"
 }

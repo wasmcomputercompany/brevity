@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.BufferedSink
 import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toPath
 
 class GuestRustTarget(
   private val name: String,
@@ -16,6 +18,10 @@ class GuestRustTarget(
   private val layout: ProjectLayout,
   private val testFunctions: List<TestFunction>,
 ) {
+  private val wasiClocksWit: Path =
+    "../wasi/brevity-wasi-p3/build/brevity/oci-wit/wasi_clocks@0.3.0/package.wit".toPath()
+      .relativeTo(layout.rust)
+
   suspend fun generate() {
     withContext(Dispatchers.IO + CoroutineName("GuestRustTarget")) {
       val path = layout.rustSrc / "${name}_lib.rs"
@@ -54,7 +60,7 @@ class GuestRustTarget(
       |mod bindings {
       |    wit_bindgen::generate!({
       |        path: [
-      |          "../../../../../wasi/brevity-wasi-p3/build/brevity/oci-wit/wasi_clocks@0.3.0/package.wit",
+      |          "$wasiClocksWit",
       |          "wit/bridge-type-$name-test.wit",
       |        ],
       |        with: {
