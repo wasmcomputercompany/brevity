@@ -3,6 +3,13 @@
 
 package dev.wasmo.brevity
 
+import dev.wasmo.brevity.internal.BrevityInternalApi
+import dev.wasmo.brevity.internal.HostBridge
+import dev.wasmo.brevity.internal.StreamBinding
+import dev.wasmo.brevity.internal.StreamEnd
+import dev.wasmo.brevity.internal.StreamEndId
+import dev.wasmo.brevity.internal.Waitable
+
 actual class Stream<T> {
   actual val sender = Sender(this)
   actual val receiver = Receiver(this)

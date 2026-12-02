@@ -1,5 +1,6 @@
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
+import dev.wasmo.brevity.WasmTask
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation

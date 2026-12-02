@@ -1,25 +1,9 @@
 package dev.wasmo.brevity
 
-data class Quad<A, B, C, D>(
-  val a: A,
-  val b: B,
-  val c: C,
-  val d: D,
-) {
-  override fun toString() = "($a, $b, $c, $d)"
-}
-
-sealed interface Result<out S, out F> {
-  data class Ok<out S, out F>(
-    val value: S,
-  ) : Result<S, F>
-
-  data class Error<out S, out F>(
-    val value: F,
-  ) : Result<S, F>
-}
+import dev.wasmo.brevity.internal.BrevityInternalApi
 
 /** This is used internally by Brevity to implement flattening. */
+@BrevityInternalApi
 class CallBuilder(
   valueCount: Int,
 ) {

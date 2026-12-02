@@ -2,6 +2,9 @@
 
 package dev.wasmo.brevity
 
+import dev.wasmo.brevity.internal.BrevityInternalApi
+import dev.wasmo.brevity.internal.StreamBinding
+
 actual class Future<T> actual constructor() {
   actual val sender = Sender(this)
   actual val receiver = Receiver(this)

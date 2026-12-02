@@ -8,9 +8,9 @@ import com.dylibso.chicory.runtime.Store
 import com.dylibso.chicory.runtime.WasmFunctionHandle
 import com.dylibso.chicory.wasm.types.FunctionType
 import com.dylibso.chicory.wasm.types.ValType
-import dev.wasmo.brevity.BrevityInternalApi
-import dev.wasmo.brevity.HostBridge
 import dev.wasmo.brevity.World
+import dev.wasmo.brevity.internal.BrevityInternalApi
+import dev.wasmo.brevity.internal.HostBridge
 import okio.Buffer
 
 internal class BridgeWasi(

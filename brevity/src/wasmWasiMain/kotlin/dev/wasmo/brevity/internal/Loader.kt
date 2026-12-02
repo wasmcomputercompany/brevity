@@ -2,7 +2,7 @@
   ExperimentalUnsignedTypes::class
 )
 
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
 import kotlin.wasm.unsafe.Pointer
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi

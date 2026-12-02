@@ -1,6 +1,6 @@
 @file:OptIn(UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class)
 
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
 import kotlin.wasm.unsafe.MemoryAllocator
 import kotlin.wasm.unsafe.Pointer

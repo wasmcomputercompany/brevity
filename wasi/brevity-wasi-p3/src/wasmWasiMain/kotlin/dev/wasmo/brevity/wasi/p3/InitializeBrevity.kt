@@ -1,7 +1,10 @@
 @file:OptIn(BrevityInternalApi::class, ExperimentalStdlibApi::class)
 
-package dev.wasmo.brevity
+package dev.wasmo.brevity.wasi.p3
 
+import dev.wasmo.brevity.internal.BrevityInternalApi
+import dev.wasmo.brevity.internal.CorePlatform
+import dev.wasmo.brevity.internal.corePlatform
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import wit.wasi.cli.v0_3_0.Imports
