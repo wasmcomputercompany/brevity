@@ -18,7 +18,7 @@ import okio.Path.Companion.toPath
 import okio.source
 
 /**
- * Where testers, generate, build and execute their projects. Testers that share a workspace share
+ * Where testers generate, build, and execute their projects. Testers that share a workspace share
  * the same Kotlin Toolchain project and Cargo workspace
  *
  * Brevity's runtime is resolved as 0-testing from build/testRepository. Gradle's jvmTest publishes
