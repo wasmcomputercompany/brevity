@@ -750,6 +750,26 @@ class BridgeEveryTypeTest {
         borrowRustValue = { "(($it).0.as_str(), ($it).1, ($it).2, ($it).3)" },
       ),
       SampleType(
+        id = Identifier("five-ubytes"),
+        witType = "tuple<u8, u8, u8, u8, u8>",
+        kotlinType = "List<UByte>",
+        rustType = "(u8, u8, u8, u8, u8)",
+        values = listOf(
+          SampleValue(
+            kotlin = "listOf(0.toUByte(), 0.toUByte(), 0.toUByte(), 0.toUByte(), 0.toUByte())",
+            rust = "(0, 0, 0, 0, 0)",
+          ),
+          SampleValue(
+            kotlin = "listOf(255.toUByte(), 255.toUByte(), 255.toUByte(), 255.toUByte(), 255.toUByte())",
+            rust = "(255, 255, 255, 255, 255)",
+          ),
+          SampleValue(
+            kotlin = "listOf(2.toUByte(), 4.toUByte(), 8.toUByte(), 16.toUByte(), 32.toUByte())",
+            rust = "(2, 4, 8, 16, 32)",
+          ),
+        ),
+      ),
+      SampleType(
         id = Identifier("quintuple-colour-space"),
         witType = "tuple<u8, u8, u8, u8, colour-space>",
         kotlinType = "List<*>",
