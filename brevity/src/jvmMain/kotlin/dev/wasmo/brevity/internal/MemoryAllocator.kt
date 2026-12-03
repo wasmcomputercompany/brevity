@@ -1,4 +1,4 @@
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
 import com.dylibso.chicory.runtime.ExportFunction
 

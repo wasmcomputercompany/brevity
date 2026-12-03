@@ -1,4 +1,4 @@
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
 /**
  * This is an implementation detail of `wasm-tools` and shouldn't be here in Brevity. We should

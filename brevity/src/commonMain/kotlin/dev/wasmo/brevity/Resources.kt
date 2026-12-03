@@ -1,5 +1,7 @@
 package dev.wasmo.brevity
 
+import dev.wasmo.brevity.internal.BrevityInternalApi
+
 abstract class Resource : AutoCloseable {
   @BrevityInternalApi
   var hasRep = false

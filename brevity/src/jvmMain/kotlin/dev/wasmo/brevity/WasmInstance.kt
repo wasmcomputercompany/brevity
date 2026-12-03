@@ -7,6 +7,10 @@ import com.dylibso.chicory.runtime.Store
 import com.dylibso.chicory.runtime.internal.GcRefStore
 import com.dylibso.chicory.wasm.Parser
 import com.dylibso.chicory.wasm.WasmModule
+import dev.wasmo.brevity.internal.BrevityInternalApi
+import dev.wasmo.brevity.internal.HostBridge
+import dev.wasmo.brevity.internal.SymbolIndex
+import dev.wasmo.brevity.internal.initImports
 import java.lang.reflect.Field
 import okio.FileSystem
 import okio.Path

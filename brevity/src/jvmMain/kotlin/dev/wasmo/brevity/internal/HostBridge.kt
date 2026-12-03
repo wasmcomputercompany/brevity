@@ -1,9 +1,10 @@
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
 import com.dylibso.chicory.runtime.ExportFunction
 import com.dylibso.chicory.runtime.Instance
 import com.dylibso.chicory.runtime.Memory
 import com.dylibso.chicory.wasm.InvalidException
+import dev.wasmo.brevity.Resource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch

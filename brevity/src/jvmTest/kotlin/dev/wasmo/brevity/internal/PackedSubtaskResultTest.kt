@@ -1,6 +1,6 @@
 @file:OptIn(BrevityInternalApi::class)
 
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo

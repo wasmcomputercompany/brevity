@@ -1,6 +1,6 @@
 @file:OptIn(BrevityInternalApi::class)
 
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
 import com.dylibso.chicory.runtime.HostFunction
 import com.dylibso.chicory.runtime.Store

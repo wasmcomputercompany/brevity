@@ -124,8 +124,8 @@ class KotlinGeneratorTest {
 
       package wit.wasi.clocks.v0_2_12
 
-      import dev.wasmo.brevity.BrevityInternalApi
-      import dev.wasmo.brevity.loadString
+      import dev.wasmo.brevity.`internal`.BrevityInternalApi
+      import dev.wasmo.brevity.`internal`.loadString
       import kotlin.Int
       import kotlin.OptIn
       import kotlin.String
@@ -196,7 +196,7 @@ class KotlinGeneratorTest {
 
       package wit.wasi.clocks.v0_2_12
 
-      import dev.wasmo.brevity.BrevityInternalApi
+      import dev.wasmo.brevity.`internal`.BrevityInternalApi
       import kotlin.OptIn
       import kotlin.wasm.ExperimentalWasmInterop
       import kotlin.wasm.unsafe.ComponentModelInternalApi
@@ -229,9 +229,9 @@ class KotlinGeneratorTest {
       import com.dylibso.chicory.runtime.WasmFunctionHandle
       import com.dylibso.chicory.wasm.types.FunctionType
       import com.dylibso.chicory.wasm.types.ValType
-      import dev.wasmo.brevity.BrevityInternalApi
-      import dev.wasmo.brevity.HostBridge
       import dev.wasmo.brevity.World
+      import dev.wasmo.brevity.`internal`.BrevityInternalApi
+      import dev.wasmo.brevity.`internal`.HostBridge
       import kotlin.Int
       import kotlin.OptIn
       import kotlin.String
@@ -460,7 +460,7 @@ class KotlinGeneratorTest {
 
       package wit.wasi.clocks.v0_2_12
 
-      import dev.wasmo.brevity.BrevityInternalApi
+      import dev.wasmo.brevity.`internal`.BrevityInternalApi
       import kotlin.Int
       import kotlin.OptIn
       import kotlin.wasm.ExperimentalWasmInterop
@@ -510,7 +510,7 @@ class KotlinGeneratorTest {
 
       package wit.wasi.clocks.v0_2_12
 
-      import dev.wasmo.brevity.BrevityInternalApi
+      import dev.wasmo.brevity.`internal`.BrevityInternalApi
       import kotlin.Boolean
       import kotlin.Int
       import kotlin.OptIn

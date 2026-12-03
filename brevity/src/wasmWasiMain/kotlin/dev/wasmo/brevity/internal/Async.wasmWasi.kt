@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalWasmInterop::class)
 
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
 /**
  * https://github.com/WebAssembly/component-model/blob/main/design/mvp/Explainer.md#-waitable-setnew

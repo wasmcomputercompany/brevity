@@ -3,7 +3,7 @@
   UnsafeWasmMemoryApi::class,
 )
 
-package dev.wasmo.brevity
+package dev.wasmo.brevity.internal
 
 import kotlin.wasm.unsafe.ComponentModelInternalApi
 import kotlin.wasm.unsafe.Pointer
