@@ -369,6 +369,24 @@ class BridgeEveryTypeTest {
         borrowRustValue = { "&($it)" },
       ),
       SampleType(
+        id = Identifier("list-u8"),
+        witType = "list<u8>",
+        kotlinType = "okio.ByteString",
+        rustType = "Vec<u8>",
+        values = listOf(
+          SampleValue(kotlin = "okio.ByteString.EMPTY", rust = "vec![]"),
+          SampleValue(kotlin = "okio.ByteString.of(0.toByte())", rust = "vec![0]"),
+          SampleValue(
+            kotlin = "okio.ByteString.of(0.toByte(), 127.toByte(), 128.toByte(), 255.toByte())",
+            rust = "vec![0, 127, 128, 255]"),
+          SampleValue(
+            kotlin = "okio.ByteString.of(*ByteArray(4096) { it.toByte() })",
+            rust = "((0..4096).map(|i| i as u8).collect::<Vec<u8>>())"
+          ),
+        ),
+        borrowRustValue = { "&($it)" },
+      ),
+      SampleType(
         id = Identifier("list-s32"),
         kotlinEqualityMethod = "contentEquals",
         witType = "list<s32>",
