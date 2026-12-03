@@ -89,15 +89,16 @@ actual class Stream<T> {
           writeResult = task.awaitStreamProgress(StreamEndId.StreamWrite, binding, rep)
         }
 
-        return when (writeResult.copyResult) {
-          CopyResult.Completed -> writeResult.progress
-          CopyResult.Dropped -> {
-            _receiverClosed = true
-            0
+        when (writeResult.copyResult) {
+          CopyResult.Completed -> {}
+          CopyResult.Cancelled -> {
+            // TODO: this leaks elements writeResult.progress until count.
+            throw CancellationException()
           }
-
-          CopyResult.Cancelled -> throw CancellationException()
+          CopyResult.Dropped -> _receiverClosed = true
         }
+
+        return writeResult.progress
       }
     }
 
@@ -168,19 +169,18 @@ actual class Stream<T> {
           readResult = task.awaitStreamProgress(StreamEndId.StreamRead, binding, rep)
         }
 
-        return when (readResult.copyResult) {
-          CopyResult.Completed -> {
-            loader.load(binding, address, readResult.progress)
-            readResult.progress
+        when (readResult.copyResult) {
+          CopyResult.Completed -> {}
+          CopyResult.Cancelled -> {
+            // TODO: this leaks elements 0 until readResult.progress.
+            throw CancellationException()
           }
-
-          CopyResult.Dropped -> {
-            _senderClosed = true
-            0
-          }
-
-          CopyResult.Cancelled -> throw CancellationException()
+          CopyResult.Dropped -> _senderClosed = true
         }
+
+        val elementCount = readResult.progress
+        loader.load(binding, address, elementCount)
+        return elementCount
       }
     }
 

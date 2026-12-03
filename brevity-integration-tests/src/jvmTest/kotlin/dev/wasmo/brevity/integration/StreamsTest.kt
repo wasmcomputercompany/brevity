@@ -8,11 +8,17 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import dev.wasmo.brevity.Stream
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 import wit.wasmo.testing.Streams
 
 /**
@@ -29,12 +35,16 @@ class StreamsTest(
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.streams.create()
 
-    val sendAbc = async {
-      sender.sendSome(listOf("a", "b", "c"))
-    }
-    val receiveAbc = receiver.receive(3)
-    assertThat(sendAbc.await()).isEqualTo(3)
-    assertThat(receiveAbc).containsExactly("a", "b", "c")
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertThat(receiver.receive(3)).containsExactly("a", "b", "c")
+      },
+      async {
+        delayUntil(2.seconds)
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(3)
+      },
+    )
 
     receiver.closeReceiver()
     sender.closeSender()
@@ -45,12 +55,16 @@ class StreamsTest(
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.streams.create()
 
-    val sendAbcde = async {
-      sender.sendSome(listOf("a", "b", "c", "d", "e"))
-    }
-    val receive3 = receiver.receive(3)
-    assertThat(sendAbcde.await()).isEqualTo(3)
-    assertThat(receive3).containsExactly("a", "b", "c")
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertThat(receiver.receive(3)).containsExactly("a", "b", "c")
+      },
+      async {
+        delayUntil(2.seconds)
+        assertThat(sender.sendSome(listOf("a", "b", "c", "d", "e"))).isEqualTo(3)
+      },
+    )
 
     receiver.closeReceiver()
     sender.closeSender()
@@ -61,12 +75,16 @@ class StreamsTest(
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.streams.create()
 
-    val sendAbc = async {
-      sender.sendSome(listOf("a", "b", "c"))
-    }
-    val receive5 = receiver.receive(5)
-    assertThat(sendAbc.await()).isEqualTo(3)
-    assertThat(receive5).containsExactly("a", "b", "c")
+    awaitAll(
+      async {
+        delayUntil(2.seconds)
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(3)
+      },
+      async {
+        delayUntil(1.seconds)
+        assertThat(receiver.receive(5)).containsExactly("a", "b", "c")
+      },
+    )
 
     receiver.closeReceiver()
     sender.closeSender()
@@ -125,52 +143,76 @@ class StreamsTest(
   @Test
   fun `receiving while receiving traps`() = runTest {
     val tester = BrevityIntegrationTester()
-    val [sender, receiver] = tester.world.guest.streams.create()
+    val [_, receiver] = tester.world.guest.streams.create()
 
-    async {
-      assertFailsWith<ConcurrentModificationException> {
-        yield()
-        receiver.receive(1)
-      }
-
-      sender.sendSomeOrFail(listOf("a")) // Unblock the receive call. TODO: replace with cancel.
-    }
-
-    receiver.receive(5)
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertFailsWith<CancellationException> {
+          receiver.receive(1)
+        }
+      },
+      async {
+        delayUntil(2.seconds)
+        assertFailsWith<ConcurrentModificationException> {
+          receiver.receive(1)
+        }
+      },
+      async {
+        delayUntil(3.seconds)
+        receiver.cancelReceive() // Unblock the first receive.
+      },
+    )
   }
 
   @Test
   fun `sending while sending traps`() = runTest {
     val tester = BrevityIntegrationTester()
-    val [sender, receiver] = tester.world.guest.streams.create()
+    val [sender, _] = tester.world.guest.streams.create()
 
-    async {
-      assertFailsWith<ConcurrentModificationException> {
-        yield()
-        sender.sendSome(listOf("b"))
-      }
-
-      receiver.receiveOrFail(1) // Unblock the receive call. TODO: replace with cancel.
-    }
-
-    sender.sendSomeOrFail(listOf("a"))
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertFailsWith<CancellationException> {
+          sender.sendSome(listOf("a"))
+        }
+      },
+      async {
+        delayUntil(2.seconds)
+        assertFailsWith<ConcurrentModificationException> {
+          sender.sendSome(listOf("b"))
+        }
+      },
+      async {
+        delayUntil(3.seconds)
+        sender.cancelSend() // Unblock the first send.
+      },
+    )
   }
 
   @Test
   fun `closing while waiting for a receive traps`() = runTest {
     val tester = BrevityIntegrationTester()
-    val [sender, receiver] = tester.world.guest.streams.create()
+    val [_, receiver] = tester.world.guest.streams.create()
 
-    async {
-      assertFailsWith<ConcurrentModificationException> {
-        yield()
-        receiver.closeReceiver()
-      }
-
-      sender.sendSomeOrFail(listOf("a")) // Unblock the receive call. TODO: replace with cancel.
-    }
-
-    receiver.receive(5)
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertFailsWith<CancellationException> {
+          receiver.receive(1)
+        }
+      },
+      async {
+        delayUntil(2.seconds)
+        assertFailsWith<ConcurrentModificationException> {
+          receiver.closeReceiver()
+        }
+      },
+      async {
+        delayUntil(3.seconds)
+        receiver.cancelReceive() // Unblock the first receive.
+      },
+    )
   }
 
   @Test
@@ -178,16 +220,24 @@ class StreamsTest(
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.streams.create()
 
-    async {
-      assertFailsWith<ConcurrentModificationException> {
-        yield()
-        sender.closeSender()
-      }
-
-      receiver.receiveOrFail(1) // Unblock the send call. TODO: replace with cancel.
-    }
-
-    sender.sendSomeOrFail(listOf("a"))
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertFailsWith<CancellationException> {
+          sender.sendSomeOrFail(listOf("a"))
+        }
+      },
+      async {
+        delayUntil(2.seconds)
+        assertFailsWith<ConcurrentModificationException> {
+          sender.closeSender()
+        }
+      },
+      async {
+        delayUntil(3.seconds)
+        sender.cancelSend()
+      },
+    )
   }
 
   /**
@@ -204,16 +254,15 @@ class StreamsTest(
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.streams.create()
 
-    val receive5 = async {
-      receiver.receive(5)
-    }
-    val sendAbcAndDef = async {
-      val abc = sender.sendSome(listOf("a", "b", "c"))
-      val def = sender.sendSome(listOf("d", "e", "f"))
-      return@async abc + def
-    }
-    assertThat(receive5.await()).containsExactly("a", "b", "c", "d", "e")
-    assertThat(sendAbcAndDef.await()).isEqualTo(5)
+    awaitAll(
+      async {
+        assertThat(receiver.receive(5)).containsExactly("a", "b", "c", "d", "e")
+      },
+      async {
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(3)
+        assertThat(sender.sendSome(listOf("d", "e", "f"))).isEqualTo(2)
+      },
+    )
 
     receiver.closeReceiver()
     sender.closeSender()
@@ -224,16 +273,15 @@ class StreamsTest(
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.streams.create()
 
-    val sendAbcdef = async {
-      sender.sendSome(listOf("a", "b", "c", "d", "e", "f"))
-    }
-    val receive3And2 = async {
-      val receive3 = receiver.receive(3)
-      val receive2 = receiver.receive(2)
-      return@async receive3 + receive2
-    }
-    assertThat(receive3And2.await()).containsExactly("a", "b", "c", "d", "e")
-    assertThat(sendAbcdef.await()).isEqualTo(5)
+    awaitAll(
+      async {
+        assertThat(sender.sendSome(listOf("a", "b", "c", "d", "e", "f"))).isEqualTo(5)
+      },
+      async {
+        assertThat(receiver.receive(3)).containsExactly("a", "b", "c")
+        assertThat(receiver.receive(2)).containsExactly("d", "e")
+      },
+    )
 
     receiver.closeReceiver()
     sender.closeSender()
@@ -244,15 +292,15 @@ class StreamsTest(
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.streams.create()
 
-    val awaitReceiveSendAbc = async {
-      sender.awaitReceive()
-      sender.sendSome(listOf("a", "b", "c"))
-    }
-    val receive2 = async {
-      receiver.receive(2)
-    }
-    assertThat(awaitReceiveSendAbc.await()).isEqualTo(2)
-    assertThat(receive2.await()).containsExactly("a", "b")
+    awaitAll(
+      async {
+        sender.awaitReceive()
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(2)
+      },
+      async {
+        assertThat(receiver.receive(2)).containsExactly("a", "b")
+      },
+    )
 
     receiver.closeReceiver()
     sender.closeSender()
@@ -263,15 +311,17 @@ class StreamsTest(
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.streams.create()
 
-    val awaitSendReceive3 = async {
-      receiver.awaitSend()
-      receiver.receive(2)
-    }
-    val sendAbc = async {
-      sender.sendSome(listOf("a", "b", "c"))
-    }
-    assertThat(awaitSendReceive3.await()).containsExactly("a", "b")
-    assertThat(sendAbc.await()).isEqualTo(2)
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        receiver.awaitSend()
+        assertThat(receiver.receive(2)).containsExactly("a", "b")
+      },
+      async {
+        delayUntil(2.seconds)
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(2)
+      },
+    )
 
     receiver.closeReceiver()
     sender.closeSender()
@@ -282,19 +332,228 @@ class StreamsTest(
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.streams.create()
 
-    val awaitReceiveSendAbc = async {
-      sender.awaitReceive()
-      sender.sendSome(listOf("a", "b", "c"))
-    }
-    val awaitSendReceive2 = async {
-      receiver.awaitSend()
-      receiver.receive(2)
-    }
-    assertThat(awaitReceiveSendAbc.await()).isEqualTo(2)
-    assertThat(awaitSendReceive2.await()).containsExactly("a", "b")
+    awaitAll(
+      async {
+        sender.awaitReceive()
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(2)
+      },
+      async {
+        receiver.awaitSend()
+        assertThat(receiver.receive(2)).containsExactly("a", "b")
+      },
+    )
 
     receiver.closeReceiver()
     sender.closeSender()
+  }
+
+  @Test
+  fun `sender cancels send from another task`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertFailsWith<CancellationException> {
+          sender.sendSome(listOf("a", "b", "c"))
+        }
+      },
+      async {
+        delayUntil(2.seconds)
+        sender.cancelSend()
+      },
+      async {
+        delayUntil(3.seconds)
+        assertThat(sender.sendSome(listOf("d", "e", "f"))).isEqualTo(2)
+      },
+      async {
+        delayUntil(4.seconds)
+        assertThat(receiver.receive(2)).containsExactly("d", "e")
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  @Test
+  fun `receiver cancels receive from another task`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertFailsWith<CancellationException> {
+          receiver.receive(3)
+        }
+      },
+      async {
+        delayUntil(2.seconds)
+        receiver.cancelReceive()
+      },
+      async {
+        delayUntil(3.seconds)
+        assertThat(receiver.receive(2)).containsExactly("a", "b")
+      },
+      async {
+        delayUntil(4.seconds)
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(2)
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  /**
+   * This test demonstrates that elements are lost when a receiver's job is canceled after the
+   * sender has sent but before the receiver has received.
+   *
+   * TODO: API to dispose elements dropped by cancellation.
+   */
+  @Test
+  fun `send and cancel a single receive`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        assertFailsWith<CancellationException> {
+          receiver.receive(2)
+        }
+      },
+      async {
+        sender.sendSome(listOf("a", "b", "c"))
+      },
+      async {
+        receiver.cancelReceive()
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  @Test
+  fun `send and close a single receive`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        assertThat(receiver.receive(2)).containsExactly("a", "b")
+        assertThat(receiver.isSenderClosed()).isTrue()
+      },
+      async {
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(2)
+        sender.closeOrFail()
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  /**
+   * We can cancel a send after some of its elements have been delivered. (This is another
+   * problematic case because it's unclear to the sender which elements have been transferred.)
+   */
+  @Test
+  fun `receive and cancel a single send`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        assertFailsWith<CancellationException> {
+          sender.sendSome(listOf("a", "b", "c"))
+        }
+      },
+      async {
+        assertThat(receiver.receive(2)).containsExactly("a", "b")
+      },
+      async {
+        sender.cancelSend()
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  @Test
+  fun `receive and close a single send`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(2)
+        assertThat(sender.isReceiverClosed()).isTrue()
+      },
+      async {
+        val result = receiver.receive(2)
+        assertThat(result).containsExactly("a", "b")
+        receiver.closeOrFail()
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  @Test
+  fun `send returns 0 when receiver is closed`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertThat(sender.sendSome(listOf("a", "b", "c"))).isEqualTo(0)
+        assertThat(sender.isReceiverClosed()).isTrue()
+      },
+      async {
+        delayUntil(2.seconds)
+        receiver.closeReceiver()
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  @Test
+  fun `receive returns empty list when sender is closed`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.streams.create()
+
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertThat(receiver.receive(3)).isEmpty()
+        assertThat(receiver.isSenderClosed()).isTrue()
+      },
+      async {
+        delayUntil(2.seconds)
+        sender.closeSender()
+      },
+    )
+
+    receiver.closeReceiver()
+    sender.closeSender()
+  }
+
+  private suspend fun TestScope.delayUntil(time: Duration) {
+    delay(time - testScheduler.currentTime.milliseconds)
+  }
+
+  private suspend fun awaitAll(vararg deferreds: Deferred<*>) {
+    for (deferred in deferreds) {
+      deferred.await()
+    }
   }
 
   private fun Streams.create(): Pair<Streams.SenderTester, Streams.ReceiverTester> {

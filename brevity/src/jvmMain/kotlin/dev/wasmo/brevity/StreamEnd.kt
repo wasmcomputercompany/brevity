@@ -172,6 +172,10 @@ internal class StreamEnd<T>(
   fun close() {
     if (pos != -1) throw ConcurrentModificationException()
     this.closed = true
+
+    if (other.state == State.Transferring) {
+      other.resume()
+    }
   }
 
   private companion object {
