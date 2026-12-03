@@ -16,7 +16,7 @@ kotlin {
         implementation(libs.kotlinx.coroutines.core)
       }
     }
-    val jvmMain by getting {
+    jvmMain {
       dependencies {
         api(libs.chicory.runtime)
       }

@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalUnsignedTypes::class)
-
 package dev.wasmo.brevity.integration
 
 import dev.wasmo.brevity.Stream
@@ -14,7 +12,6 @@ import wit.wasmo.testing.U8Streams.U8SenderTester
 internal class RealU8SenderTester(
   private val sender: Stream.Sender<UByte>,
 ) : U8SenderTester() {
-  @OptIn(ExperimentalUnsignedTypes::class)
   override suspend fun sendSome(
     values: ByteString,
     offset: Int,

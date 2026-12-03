@@ -7,6 +7,6 @@ package dev.wasmo.brevity.internal
 abstract class StreamBinding<T> {
   abstract val alignment: Int
   abstract val byteCount: Int
-  abstract fun store(memoryAllocator: MemoryAllocator, address: Int, value: T)
+  abstract fun store(memoryAllocator: MemoryAllocator, address: Int, value_: T)
   abstract fun load(address: Int): T
 }

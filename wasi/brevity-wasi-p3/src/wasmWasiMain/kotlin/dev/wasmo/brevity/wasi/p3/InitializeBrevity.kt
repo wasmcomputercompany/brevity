@@ -1,4 +1,4 @@
-@file:OptIn(BrevityInternalApi::class, ExperimentalStdlibApi::class)
+@file:OptIn(BrevityInternalApi::class)
 
 package dev.wasmo.brevity.wasi.p3
 
@@ -11,6 +11,8 @@ import wit.wasi.cli.v0_3_0.Imports
 import wit.wasi.cli.v0_3_0.host
 import wit.wasi.clocks.v0_3_0.Duration as WasiDuration
 
+@Suppress("DEPRECATION") // https://youtrack.jetbrains.com/issue/KT-63218
+@OptIn(ExperimentalStdlibApi::class)
 @EagerInitialization
 private val initializeBrevity = run {
   corePlatform = WasiP3CorePlatform

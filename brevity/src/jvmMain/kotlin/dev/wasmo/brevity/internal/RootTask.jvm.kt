@@ -19,6 +19,7 @@ class RootTask<T>(
     continuation.cancel()
   }
 
+  @Suppress("UNCHECKED_CAST") // Generated calling expected to pass the correct type.
   fun complete(value: Any?) {
     continuation.resume(value as T)
   }

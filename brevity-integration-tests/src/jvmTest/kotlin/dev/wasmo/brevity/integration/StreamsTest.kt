@@ -15,6 +15,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
@@ -546,6 +547,7 @@ class StreamsTest(
     sender.closeSender()
   }
 
+  @OptIn(ExperimentalCoroutinesApi::class)
   private suspend fun TestScope.delayUntil(time: Duration) {
     delay(time - testScheduler.currentTime.milliseconds)
   }

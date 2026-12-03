@@ -1,6 +1,4 @@
-@file:OptIn(UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class,
-  ExperimentalUnsignedTypes::class
-)
+@file:OptIn(UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class)
 
 package dev.wasmo.brevity.internal
 

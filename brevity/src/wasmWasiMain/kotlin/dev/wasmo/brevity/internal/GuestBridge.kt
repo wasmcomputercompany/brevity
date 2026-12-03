@@ -26,22 +26,21 @@ object GuestBridge {
     return rep
   }
 
-  fun <T : Resource> getExportedResource(rep: Int): T {
-    val resource = repToExportedResource[rep] ?: error("unexpected rep: $rep")
-    return resource as T
+  @PublishedApi
+  internal fun getExportedResourceInternal(rep: Int): Resource {
+    return repToExportedResource[rep] ?: error("unexpected rep: $rep")
   }
 
-  fun <T : Resource> putImportedResource(resource: T): Int {
-    val rep = nextRep++
-    repToImportedResource[rep] = resource
-    return rep
+  inline fun <reified T : Resource> getExportedResource(rep: Int): T {
+    return getExportedResourceInternal(rep) as T
   }
 
   fun <T : Resource> putImportedResource(rep: Int, resource: T) {
     repToImportedResource[rep] = resource
   }
 
-  fun <T : Resource> getImportedResource(rep: Int, newHandle: () -> T): T {
+  @PublishedApi
+  internal fun getImportedResourceInternal(rep: Int, newHandle: () -> Resource): Resource {
     val existing = repToImportedResource[rep]
     if (existing == null) {
       val result = newHandle()
@@ -49,7 +48,14 @@ object GuestBridge {
       result.hasRep = true
       return result
     }
-    return existing as T
+    return existing
+  }
+
+  inline fun <reified T : Resource> getImportedResource(
+    rep: Int,
+    crossinline newHandle: () -> T,
+  ): T {
+    return getImportedResourceInternal(rep) { newHandle() } as T
   }
 
   fun launchTask(
