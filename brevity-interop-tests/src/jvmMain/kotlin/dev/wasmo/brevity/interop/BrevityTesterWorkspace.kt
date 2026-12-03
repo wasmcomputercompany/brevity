@@ -145,7 +145,7 @@ class BrevityTesterWorkspace(
           |    version: 2.5.0
           |  jvm:
           |    jdk:
-          |      version: 27
+          |      version: 25
           |
           |repositories:
           |  - mavenLocal

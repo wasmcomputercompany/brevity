@@ -88,7 +88,7 @@ internal class RealBrevityBuildExtension(
         if (jvm) {
           jvm {
             compilerOptions {
-              jvmTarget.set(JvmTarget.JVM_27)
+              jvmTarget.set(JvmTarget.JVM_25)
             }
           }
           kotlin.sourceSets.jvmTest {

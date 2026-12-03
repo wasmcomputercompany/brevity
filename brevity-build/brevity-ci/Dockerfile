@@ -16,7 +16,7 @@
 # https://github.com/rust-lang/docker-rust/blob/master/LICENSE-APACHE
 # See https://github.com/rust-lang/docker-rust/blob/master/stable/alpine3.23/Dockerfile
 
-FROM eclipse-temurin:27-alpine-3.24
+FROM eclipse-temurin:25-alpine-3.23
 
 RUN set -o errexit -o nounset \
     && echo "Installing utilities with apk" \
