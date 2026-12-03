@@ -308,7 +308,7 @@ internal class StreamEnd<T>(
       binding.store(
         memoryAllocator = bridge.memoryAllocator,
         address = address + (pos * binding.byteCount),
-        value = value,
+        value_ = value,
       )
     }
   }
