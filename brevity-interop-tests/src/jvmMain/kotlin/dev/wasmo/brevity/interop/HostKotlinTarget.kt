@@ -28,8 +28,6 @@ class HostKotlinTarget(
   private fun BufferedSink.writeKotlin() {
     writeUtf8(
       """
-      |@file:OptIn(dev.wasmo.brevity.BrevityInternalApi::class)
-      |
       |package dev.wasmo.brevity.integration
       |
       |import assertk.assertThat
@@ -47,6 +45,7 @@ class HostKotlinTarget(
       |import dev.wasmo.brevity.wasi.p3.wasiP3World
       |import kotlin.time.Duration
       |import kotlin.time.Duration.Companion.milliseconds
+      |import kotlinx.coroutines.Dispatchers
       |import kotlinx.coroutines.ExperimentalCoroutinesApi
       |import kotlinx.coroutines.currentCoroutineContext
       |import kotlinx.coroutines.delay
@@ -149,7 +148,7 @@ class HostKotlinTarget(
       |    worlds = listOf(
       |      wasiP1World { RealWasiP1Host() },
       |      wasiP2World { RealWasiP2Host() },
-      |      wasiP3World { RealWasiP3Host() },
+      |      wasiP3World { RealWasiP3Host(this, Dispatchers.IO) },
       |      world,
       |    ),
       |  )
