@@ -14,6 +14,7 @@ import dev.wasmo.brevity.internal.PackedCopyResult
 import dev.wasmo.brevity.internal.RootTask
 import dev.wasmo.brevity.internal.Storer
 import dev.wasmo.brevity.internal.StreamBinding
+import dev.wasmo.brevity.internal.StreamEndId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
 import kotlin.wasm.unsafe.withScopedMemoryAllocator
