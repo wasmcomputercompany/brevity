@@ -51,7 +51,10 @@ abstract class AbstractVariantEncoder(
 
   override val lowerFlatRequiresCallBuilder: Boolean
     get() = (type is TypeName.Declared && coreTypes.size > 1) ||
-      caseEncoders.any { it?.lowerFlatRequiresCallBuilder == true }
+      // If any case requires the CallBuilder, so does this.
+      caseEncoders.any { it?.lowerFlatRequiresCallBuilder == true } ||
+      // if a case's type differs from the slot it shares use the CallBuilder to convert it to bits.
+      caseEncoders.any { it != null && it.coreTypes != casesCoreTypesBits.take(it.coreTypes.size) }
 
   /** Turns an index and argument into an instance. */
   abstract fun constructInstance(index: Int, value: CodeBlock?): CodeBlock

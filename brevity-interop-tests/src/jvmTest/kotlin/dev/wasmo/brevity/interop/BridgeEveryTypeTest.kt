@@ -1010,4 +1010,72 @@ class BridgeEveryTypeTest {
       ),
     )
   )
+
+  @Test
+  fun results() = BrevityExecutionTester(
+    workspace = workspace,
+    name = "results",
+    types = listOf(
+      SampleType(
+        id = Identifier("result-units"),
+        witType = "result",
+        kotlinType = "dev.wasmo.brevity.Result<*, *>",
+        rustType = "Result<(), ()>",
+        values = listOf(
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<Unit, Unit>(Unit)", rust = "std::result::Result::Err(())"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<Unit, Unit>(Unit)", rust = "std::result::Result::Ok(())"),
+        ),
+      ),
+      SampleType(
+        id = Identifier("result-s32-unit"),
+        witType = "result<s32>",
+        kotlinType = "dev.wasmo.brevity.Result<Int, *>",
+        rustType = "Result<i32, ()>",
+        values = listOf(
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<Int, Unit>(Unit)", rust = "std::result::Result::Err(())"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<Int, Unit>(0)", rust = "std::result::Result::Ok(0)"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<Int, Unit>(kotlin.Int.MIN_VALUE)", rust = "std::result::Result::Ok(i32::MIN)"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<Int, Unit>(kotlin.Int.MAX_VALUE)", rust = "std::result::Result::Ok(i32::MAX)"),
+        ),
+      ),
+      SampleType(
+        id = Identifier("result-unit-string"),
+        witType = "result<_, string>",
+        kotlinType = "dev.wasmo.brevity.Result<*, String>",
+        rustType = "Result<(), String>",
+        values = listOf(
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<Unit, String>(\"\")", rust = "std::result::Result::Err(\"\".to_string())"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<Unit, String>(\"Out of \uD83D\uDCA1s.\")", rust = "std::result::Result::Err(\"Out of \uD83D\uDCA1s.\".to_string())"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<Unit, String>(Unit)", rust = "std::result::Result::Ok(())"),
+        ),
+        borrowRustValue = { "$it.as_ref().map_err(|e| e.as_str()).copied()" }
+      ),
+      SampleType(
+        id = Identifier("result-s32-string"),
+        witType = "result<s32, string>",
+        kotlinType = "dev.wasmo.brevity.Result<Int, String>",
+        rustType = "Result<i32, String>",
+        values = listOf(
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<Int, String>(\"\")", rust = "std::result::Result::Err(\"\".to_string())"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<Int, String>(\"Too many sprinkles.\")", rust = "std::result::Result::Err(\"Too many sprinkles.\".to_string())"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<Int, String>(5)", rust = "std::result::Result::Ok(5)"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<Int, String>(kotlin.Int.MIN_VALUE)", rust = "std::result::Result::Ok(i32::MIN)"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<Int, String>(kotlin.Int.MAX_VALUE)", rust = "std::result::Result::Ok(i32::MAX)"),
+        ),
+        borrowRustValue = { "$it.as_ref().map_err(|e| e.as_str()).copied()" }
+      ),
+      SampleType(
+        id = Identifier("result-u8-u64"),
+        witType = "result<u8, u64>",
+        kotlinType = "dev.wasmo.brevity.Result<UByte, ULong>",
+        rustType = "Result<u8, u64>",
+        values = listOf(
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<UByte, ULong>(kotlin.ULong.MIN_VALUE)", rust = "std::result::Result::Err(u64::MIN)"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<UByte, ULong>(kotlin.ULong.MAX_VALUE)", rust = "std::result::Result::Err(u64::MAX)"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<UByte, ULong>(kotlin.UByte.MIN_VALUE)", rust = "std::result::Result::Ok(u8::MIN)"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<UByte, ULong>(kotlin.UByte.MAX_VALUE)", rust = "std::result::Result::Ok(u8::MAX)"),
+        ),
+      ),
+    ),
+  )
 }
