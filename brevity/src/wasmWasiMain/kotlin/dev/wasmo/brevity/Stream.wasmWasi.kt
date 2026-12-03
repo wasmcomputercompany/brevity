@@ -86,7 +86,7 @@ actual class Stream<T> {
 
         if (writeResult == PackedCopyResult.Blocked) {
           val task = currentTask() as RootTask
-          writeResult = task.awaitStreamProgress(rep)
+          writeResult = task.awaitStreamProgress(StreamEndId.StreamWrite, binding, rep)
         }
 
         return when (writeResult.copyResult) {
@@ -165,7 +165,7 @@ actual class Stream<T> {
 
         if (readResult == PackedCopyResult.Blocked) {
           val task = currentTask() as RootTask
-          readResult = task.awaitStreamProgress(rep)
+          readResult = task.awaitStreamProgress(StreamEndId.StreamRead, binding, rep)
         }
 
         return when (readResult.copyResult) {

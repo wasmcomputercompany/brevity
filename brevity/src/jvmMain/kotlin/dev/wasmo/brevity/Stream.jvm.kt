@@ -50,7 +50,7 @@ actual class Stream<T> {
 
     @BrevityInternalApi
     fun cancel(): Int {
-      TODO()
+      return end.cancel().value.toInt()
     }
 
     actual override fun close() {
@@ -115,7 +115,7 @@ actual class Stream<T> {
 
     @BrevityInternalApi
     fun cancel(): Int {
-      TODO()
+      return end.cancel().value.toInt()
     }
 
     actual override fun close() {

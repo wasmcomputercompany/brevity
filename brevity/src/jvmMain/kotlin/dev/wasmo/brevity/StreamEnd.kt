@@ -1,8 +1,8 @@
 package dev.wasmo.brevity
 
 import com.dylibso.chicory.runtime.Memory
-import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 @BrevityInternalApi
@@ -15,12 +15,12 @@ internal class StreamEnd<T>(
   lateinit var bridge: HostBridge
 
   /** A continuation to unblock after accessing the deque. */
-  private var continuation: Continuation<Unit>? = null
+  private var continuation: CancellableContinuation<Unit>? = null
 
   /** -1 if there's no transfer in progress. */
   private var pos = -1
   private var limit = -1
-  private var resumed = false
+  private var state = State.Idle
 
   /** The current batch of data. */
   private var data: Data<T>? = null
@@ -47,7 +47,6 @@ internal class StreamEnd<T>(
   ): Int {
     check(!closed) { "closed" }
     if (pos != -1) throw ConcurrentModificationException()
-    check(this.data == null)
 
     if (other.closed) return 0
     if (count == 0 && !rendezvous) return 0
@@ -55,6 +54,7 @@ internal class StreamEnd<T>(
     this.data = data
     this.pos = 0
     this.limit = count.coerceAtMost(PackedCopyResult.MAX_PROGRESS)
+    this.state = State.Transferring
 
     // If both ends are State.Transferring, transfer!
     if (other.pos != -1) {
@@ -65,21 +65,20 @@ internal class StreamEnd<T>(
     }
 
     // Suspend if nothing was transferred.
-    if (!resumed) {
-      suspendCancellableCoroutine { continuation ->
-        this.continuation = continuation
+    try {
+      if (state == State.Transferring) {
+        suspendCancellableCoroutine { continuation ->
+          this.continuation = continuation
+        }
       }
+      return this.pos
+    } finally {
+      // Transfer complete: become idle again, even if the continuation is canceled.
+      this.pos = -1
+      this.limit = -1
+      this.state = State.Idle
+      this.data = null
     }
-
-    val result = this.pos
-
-    // Transfer complete: become idle again.
-    this.pos = -1
-    this.limit = -1
-    this.resumed = false
-    this.data = null
-
-    return result
   }
 
   fun guestTransfer(
@@ -97,6 +96,7 @@ internal class StreamEnd<T>(
     this.data = GuestMemory(address)
     this.pos = 0
     this.limit = count.coerceAtMost(PackedCopyResult.MAX_PROGRESS)
+    this.state = State.Transferring
 
     // If both ends are State.Transferring, transfer!
     if (other.pos != -1) {
@@ -109,35 +109,64 @@ internal class StreamEnd<T>(
     return takeQueuedEventOrBlocked().p2
   }
 
-  private fun resume() {
-    resumed = true
+  private fun resume(
+    newState: State = State.ResumedTransfer,
+  ) {
+    check(newState == State.ResumedTransfer || newState == State.ResumedCancel)
+    when (this.state) {
+      State.Idle -> error("unexpected state")
+      State.Transferring -> {
+        this.state = newState
+      }
+      State.ResumedTransfer -> {
+        this.state = newState // newState might be State.ResumedCancel.
+        return
+      }
+      State.ResumedCancel -> return
+    }
 
     if (data !is StreamEnd.GuestMemory) {
       val continuation = this.continuation ?: return
       this.continuation = null
-      continuation.resume(Unit)
+      when (newState) {
+        State.ResumedTransfer -> continuation.resume(Unit)
+        State.ResumedCancel -> continuation.cancel()
+      }
       return
     }
 
     waitable.enqueueEvent {
-      val packedCopyResult = PackedCopyResult(CopyResult.Completed, pos)
+      val packedCopyResult = PackedCopyResult(
+        copyResult = when {
+          other.closed -> CopyResult.Dropped
+          state == State.ResumedCancel -> CopyResult.Cancelled
+          state == State.ResumedTransfer -> CopyResult.Completed
+          else -> error("unexpected state")
+        },
+        progress = pos,
+      )
 
       // Become idle again.
       this.pos = -1
       this.limit = -1
-      this.resumed = false
+      this.state = State.Idle
       this.data = null
 
       Event.Stream(streamEndId, waitable.rep, packedCopyResult)
     }
   }
 
-  private fun takeQueuedEventOrBlocked(): Event {
-    var result = waitable.take()
-    if (result == Event.None) {
-      result = Event.Stream(streamEndId, waitable.rep, PackedCopyResult.Blocked)
+  fun cancel(): PackedCopyResult {
+    resume(State.ResumedCancel)
+    return PackedCopyResult.Blocked
+  }
+
+  private fun takeQueuedEventOrBlocked(): Event.Stream {
+    return when (val result = waitable.take()) {
+      Event.None -> Event.Stream(streamEndId, waitable.rep, PackedCopyResult.Blocked)
+      is Event.Stream -> result
+      else -> throw AssertionError()
     }
-    return result
   }
 
   fun close() {
@@ -383,5 +412,19 @@ internal class StreamEnd<T>(
       count: Int,
     ) {
     }
+  }
+
+  enum class State {
+    /** No transfer in progress. */
+    Idle,
+
+    /** Waiting to transfer, with zero elements transferred thus far. */
+    Transferring,
+
+    /** Ready to resume. (May transfer more, or change states before resume happens). */
+    ResumedTransfer,
+
+    /** The current transfer was canceled. */
+    ResumedCancel,
   }
 }
