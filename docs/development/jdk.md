@@ -1,5 +1,5 @@
 JDK
 ===
 
-Brevity builds and tests on JDK 25.
+Brevity builds and tests on JDK 27.
 

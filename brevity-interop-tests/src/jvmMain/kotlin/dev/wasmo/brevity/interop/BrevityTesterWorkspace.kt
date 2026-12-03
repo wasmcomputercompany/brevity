@@ -142,10 +142,10 @@ class BrevityTesterWorkspace(
           """
           |settings:
           |  kotlin:
-          |    version: 2.5.0-RC
+          |    version: 2.5.0
           |  jvm:
           |    jdk:
-          |      version: 25
+          |      version: 27
           |
           |repositories:
           |  - mavenLocal
