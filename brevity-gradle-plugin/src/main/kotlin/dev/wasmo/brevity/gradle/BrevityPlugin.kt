@@ -1,6 +1,5 @@
 package dev.wasmo.brevity.gradle
 
-import java.io.File
 import javax.inject.Inject
 import org.gradle.api.Action
 import org.gradle.api.InvalidUserDataException
@@ -11,8 +10,6 @@ import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
-import org.gradle.api.tasks.Copy
-import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.register
@@ -31,31 +28,16 @@ class BrevityPlugin @Inject constructor(
 ): Plugin<Project> {
   override fun apply(project: Project) {
     val wkgConfigProperty = objects.fileProperty()
-    val witBuildSourceDir = project.layout.buildDirectory.dir("brevity/sourceWit")
+    val witInput = project.layout.projectDirectory.dir("src/commonMain/wit")
 
-    val wkg = WkgRunner(wkgConfigProperty, witBuildSourceDir)
-
-    val copyWitSourceToBuildFolder = project.tasks.register<Copy>("copyWitSource") {
-      from(File(project.projectDir, "src/commonMain/wit"))
-      into(witBuildSourceDir)
+    val wkgFetchTask = project.tasks.register<WkgFetchTask>("wkgFetch") {
+      witInputDirectory.set(witInput)
+      configToml.set(wkgConfigProperty)
     }
 
-    val wkgFetchDependencies = project.tasks.register<Exec>("wkgFetchDependencies") {
-      inputs.files(copyWitSourceToBuildFolder)
-      outputs.files(
-        project.layout.buildDirectory.files("brevity/sourceWit/wkg.lock"),
-      )
-      outputs.dirs(
-        project.layout.buildDirectory.dir("brevity/sourceWit/wkg")
-      )
-      onlyIf { spec ->
-        witBuildSourceDir.get().asFileTree.any { file -> file.name.endsWith(".wit") }
-      }
-      wkg.exec(this, "fetch")
-    }
-
-    val downloadOciWitTask = project.tasks.register<DownloadOciWitTask>("brevityDownloadOciWit") {
-      witOutputDir.value(project.layout.buildDirectory.dir("brevity/oci-wit"))
+    val wkgGetTask = project.tasks.register<WkgGetTask>("wkgGet") {
+      witInputDirectory.set(witInput)
+      configToml.set(wkgConfigProperty)
     }
 
     val generateKotlinTask = project.tasks.register<BrevityTask>("brevityGenerateKotlin") {
@@ -73,12 +55,12 @@ class BrevityPlugin @Inject constructor(
       }
 
       classpath.setFrom(cliConfiguration)
-      dependsOn(wkgFetchDependencies)
-      inputWitPackageDirectories.from(copyWitSourceToBuildFolder)
+      dependsOn(wkgFetchTask)
+      inputWitPackageDirectories.from(witInput)
+      inputWitPackageDirectories.from(wkgGetTask)
       outputKotlinCommonMain.value(project.layout.buildDirectory.dir("brevity/commonMain"))
       outputKotlinWasmWasiMain.value(project.layout.buildDirectory.dir("brevity/wasmWasiMain"))
       outputKotlinJvmMain.value(project.layout.buildDirectory.dir("brevity/jvmMain"))
-      inputWitPackageDirectories.from(project.tasks.withType<DownloadOciWitTask>())
     }
 
     // We need afterEvaluate {} because the Kotlin Multiplatform plugin is fragile to the order that
@@ -106,13 +88,12 @@ class BrevityPlugin @Inject constructor(
     project.extensions.add(
       BrevityExtension::class.java,
       "brevity",
-      RealBrevityExtension(wkgConfigProperty, downloadOciWitTask, generateKotlinTask) {
-        val publishWitTask = project.tasks.register<PublishWitTask>("publishWit") {
-          inputWkgWorkingDir.set(witBuildSourceDir)
-          inputWkgConfig.set(wkgConfigProperty)
-          dependsOn(copyWitSourceToBuildFolder)
+      RealBrevityExtension(wkgConfigProperty, wkgGetTask, generateKotlinTask) {
+        val wkgPublishTask = project.tasks.register<WkgPublishTask>("wkgPublish") {
+          witInputDirectory.set(witInput)
+          configToml.set(wkgConfigProperty)
         }
-        RealBrevityPublishExtension(publishWitTask)
+        RealBrevityPublishExtension(wkgPublishTask)
       },
     )
   }
@@ -131,12 +112,12 @@ class BrevityPlugin @Inject constructor(
 
 internal class RealBrevityExtension(
   override val config: RegularFileProperty,
-  private val downloadOciWitTask: TaskProvider<DownloadOciWitTask>,
+  private val wkgGetTask: TaskProvider<WkgGetTask>,
   private val generateKotlinTask: TaskProvider<BrevityTask>,
   publishExtension: () -> BrevityExtension.BrevityPublishExtension,
 ) : BrevityExtension {
   override val ociPackages: ListProperty<String>
-    get() = downloadOciWitTask.get().ociPackages
+    get() = wkgGetTask.get().ociPackages
   override val worlds: ListProperty<String>
     get() = generateKotlinTask.get().worlds
   override val customTypeMappings: MapProperty<String, String>
@@ -152,9 +133,8 @@ internal class RealBrevityExtension(
 }
 
 internal class RealBrevityPublishExtension(
-  private val publishWitTask: TaskProvider<PublishWitTask>,
+  private val wkgPublishTask: TaskProvider<WkgPublishTask>,
 ): BrevityExtension.BrevityPublishExtension {
   override val isWorkspace: Property<Boolean>
-    get() = publishWitTask.get().inputIsWorkspace
-
+    get() = wkgPublishTask.get().inputIsWorkspace
 }

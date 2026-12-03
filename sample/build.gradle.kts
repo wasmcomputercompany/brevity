@@ -1,3 +1,6 @@
+import org.gradle.internal.file.Deleter
+import org.gradle.kotlin.dsl.support.serviceOf
+
 plugins {
   alias(libs.plugins.kotlin.jvm)
   id("dev.wasmo.brevity")
@@ -16,8 +19,27 @@ brevity {
   }
 }
 
-project.tasks.named("test") {
-  dependsOn(project.tasks.named("publishWit"))
+
+tasks {
+  // 'wkg publish' to a local path is not idempotent.
+  val deleteTestRegistry = register<DefaultTask>("cleanWkgPublish") {
+    val projectLayout = serviceOf<ProjectLayout>()
+    val deleter = serviceOf<Deleter>()
+    doLast {
+      val testRegistry = projectLayout.buildDirectory.dir("brevity/wkg/test-registry").get().asFile
+      deleter.deleteRecursively(testRegistry)
+    }
+  }
+
+  val wkgPublish = named("wkgPublish")
+  wkgPublish.configure {
+    dependsOn(deleteTestRegistry)
+  }
+
+  val test = named("test")
+  test.configure {
+    dependsOn(wkgPublish)
+  }
 }
 
 dependencies {
