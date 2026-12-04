@@ -10,11 +10,9 @@ import dev.wasmo.brevity.internal.StreamEnd
 import dev.wasmo.brevity.internal.StreamEndId
 import dev.wasmo.brevity.internal.Waitable
 
-actual class Stream<T> {
+actual class Stream<T> actual constructor() {
   actual val sender = Sender(this)
   actual val receiver = Receiver(this)
-
-  actual constructor()
 
   init {
     this.sender.end.other = receiver.end
@@ -25,12 +23,12 @@ actual class Stream<T> {
   actual operator fun component2() = receiver
 
   actual class Sender<T> internal constructor(
-    private val pair: Stream<T>,
+    private val stream: Stream<T>,
   ) : Waitable() {
     internal val end = StreamEnd<T>(this, StreamEndId.StreamWrite)
 
     actual val receiverClosed: Boolean
-      get() = pair.receiver.end.closed
+      get() = stream.receiver.end.closed
 
     actual suspend fun awaitReceive() {
       end.hostTransfer(
@@ -67,16 +65,16 @@ actual class Stream<T> {
   }
 
   actual class Receiver<T> internal constructor(
-    internal val pair: Stream<T>,
+    internal val stream: Stream<T>,
   ) : Waitable() {
     internal val end = StreamEnd<T>(this, StreamEndId.StreamRead)
 
     actual val senderClosed: Boolean
-      get() = pair.sender.end.closed
+      get() = stream.sender.end.closed
 
     @BrevityInternalApi
     fun initBinding(bridge: HostBridge, binding: StreamBinding<T>) {
-      val sender = pair.sender
+      val sender = stream.sender
       val receiver = this
 
       if (!sender.hasRep && !receiver.hasRep) {

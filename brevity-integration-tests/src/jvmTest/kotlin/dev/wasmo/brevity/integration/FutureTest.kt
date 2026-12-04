@@ -4,7 +4,6 @@ import app.cash.burst.Burst
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import dev.wasmo.brevity.Future
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
@@ -18,7 +17,6 @@ class FutureTest(
   private val orientation: Orientation,
 ) {
   @Test
-  @Ignore("futures aren't implemented yet")
   fun `happy path`() = runTest {
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.futures.create()

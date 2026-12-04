@@ -45,9 +45,12 @@ internal class StreamEnd<T>(
       val address = memoryAllocator.allocate(count * byteCount)
       storer.store(binding, memoryAllocator, address)
 
-      var writeResult = PackedCopyResult(
-        binding.write(resource.rep, address.address.toInt(), count).toUInt(),
-      )
+      val writeResultInt = when (streamEndId) {
+        StreamEndId.StreamWrite -> binding.write(resource.rep, address.address.toInt(), count)
+        StreamEndId.FutureWrite -> binding.write(resource.rep, address.address.toInt())
+        else -> error("unexpected call")
+      }
+      var writeResult = PackedCopyResult(writeResultInt.toUInt())
 
       if (writeResult == PackedCopyResult.Blocked) {
         val task = currentTask() as RootTask
@@ -82,9 +85,12 @@ internal class StreamEnd<T>(
     withScopedMemoryAllocator { memoryAllocator ->
       val address = memoryAllocator.allocate(count * byteCount)
 
-      var readResult = PackedCopyResult(
-        binding.read(resource.rep, address.address.toInt(), count).toUInt(),
-      )
+      val readResultInt = when (streamEndId) {
+        StreamEndId.StreamRead -> binding.read(resource.rep, address.address.toInt(), count)
+        StreamEndId.FutureRead -> binding.read(resource.rep, address.address.toInt())
+        else -> error("unexpected call")
+      }
+      var readResult = PackedCopyResult(readResultInt.toUInt())
 
       if (readResult == PackedCopyResult.Blocked) {
         val task = currentTask() as RootTask
