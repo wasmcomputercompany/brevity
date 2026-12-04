@@ -12,14 +12,10 @@ expect class Future<T> {
   operator fun component2(): Receiver<T>
 
   class Sender<T> : Resource {
-    internal constructor(future: Future<T>)
-
     suspend fun complete(value: T)
   }
 
   class Receiver<T> : Resource {
-    internal constructor(future: Future<T>)
-
     suspend fun await(): T
   }
 }

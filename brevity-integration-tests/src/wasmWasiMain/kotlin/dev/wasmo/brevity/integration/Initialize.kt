@@ -7,8 +7,10 @@ import kotlinx.coroutines.launch
 import wit.wasi.cli.v0_3_0.Imports
 import wit.wasi.cli.v0_3_0.host
 import wit.wasmo.testing.Calculator
+import wit.wasmo.testing.Futures
 import wit.wasmo.testing.Stdio
 import wit.wasmo.testing.Streams
+import wit.wasmo.testing.Types
 import wit.wasmo.testing.U8Streams
 import wit.wasmo.testing.UnitStreams
 import wit.wasmo.testing.WasiP3Streams
@@ -47,7 +49,11 @@ val actuallyInitialize = run {
       return a + b
     }
 
+    override val futures: Futures = RealFutures()
+
     override val streams: Streams = RealStreams()
+
+    override val testingTypes: Types = object : Types {}
 
     override val u8Streams: U8Streams = RealU8Streams()
 

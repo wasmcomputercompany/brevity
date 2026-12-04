@@ -9,9 +9,26 @@ interface stdio {
   print-error: func(name: string);
 }
 
-/// Perform send or receive operations on the guest, but orchestrate from the host.
-interface streams {
-  resource sender-tester {
+interface types {
+  variant failure {
+    canceled,
+    concurrent-modification,
+    illegal-state(option<string>),
+  }
+
+  resource future-sender {
+    send-or-fail: async func(value: string) -> result<_, failure>;
+    cancel-send: async func();
+    close-or-fail: func() -> result<_, failure>;
+  }
+
+  resource future-receiver {
+    receive-or-fail: async func() -> result<string, failure>;
+    cancel-receive: async func();
+    close-or-fail: func() -> result<_, failure>;
+  }
+
+  resource stream-sender {
     is-receiver-closed: func() -> bool;
     await-receive-or-fail: async func() -> result<_, failure>;
     send-some-or-fail: async func(values: list<string>) -> result<s32, failure>;
@@ -19,7 +36,7 @@ interface streams {
     close-or-fail: func() -> result<_, failure>;
   }
 
-  resource receiver-tester {
+  resource stream-receiver {
     is-sender-closed: func() -> bool;
     await-send-or-fail: async func() -> result<_, failure>;
     receive-or-fail: async func(count: s32) -> result<list<string>, failure>;
@@ -27,46 +44,61 @@ interface streams {
     close-or-fail: func() -> result<_, failure>;
   }
 
-  variant failure {
-    canceled,
-    concurrent-modification,
-    illegal-state(option<string>),
-  }
-
-  /// Guest sender, host receiver.
-  create-guest-host: func() -> tuple<sender-tester, stream<string>>;
-  /// Host sender, guest receiver.
-  create-host-guest: func(%stream: stream<string>) -> receiver-tester;
-  /// Guest sender, guest receiver.
-  create-guest-guest: func() -> tuple<sender-tester, receiver-tester>;
-}
-
-interface u8-streams {
-  resource u8-sender-tester {
+  resource u8-stream-sender {
     send-some: async func(values: list<u8>, offset: s32, count: s32, fast: bool) -> s32;
   }
 
-  resource u8-receiver-tester {
+  resource u8-stream-receiver {
     receive: async func(values-size: s32, offset: s32, count: s32, fast: bool) -> list<u8>;
   }
 
-  create-guest-host: func() -> tuple<u8-sender-tester, stream<u8>>;
-  create-host-guest: func(%stream: stream<u8>) -> u8-receiver-tester;
-  create-guest-guest: func() -> tuple<u8-sender-tester, u8-receiver-tester>;
-}
-
-interface unit-streams {
-  resource unit-sender-tester {
+  resource unit-stream-sender {
     send-some: async func(count: s32, fast: bool) -> s32;
   }
 
-  resource unit-receiver-tester {
+  resource unit-stream-receiver {
     receive: async func(count: s32, fast: bool) -> s32;
   }
+}
 
-  create-guest-host: func() -> tuple<unit-sender-tester, stream>;
-  create-host-guest: func(%stream: stream) -> unit-receiver-tester;
-  create-guest-guest: func() -> tuple<unit-sender-tester, unit-receiver-tester>;
+/// Perform send or receive operations on the guest, but orchestrate from the host.
+interface futures {
+  use types.{failure, future-sender, future-receiver};
+
+  /// Guest sender, host receiver.
+  create-guest-host: func() -> tuple<future-sender, future<string>>;
+  /// Host sender, guest receiver.
+  create-host-guest: func(%future: future<string>) -> future-receiver;
+  /// Guest sender, guest receiver.
+  create-guest-guest: func() -> tuple<future-sender, future-receiver>;
+}
+
+/// Perform send or receive operations on the guest, but orchestrate from the host.
+interface streams {
+  use types.{failure, stream-sender, stream-receiver};
+
+  /// Guest sender, host receiver.
+  create-guest-host: func() -> tuple<stream-sender, stream<string>>;
+  /// Host sender, guest receiver.
+  create-host-guest: func(%stream: stream<string>) -> stream-receiver;
+  /// Guest sender, guest receiver.
+  create-guest-guest: func() -> tuple<stream-sender, stream-receiver>;
+}
+
+interface u8-streams {
+  use types.{u8-stream-sender, u8-stream-receiver};
+
+  create-guest-host: func() -> tuple<u8-stream-sender, stream<u8>>;
+  create-host-guest: func(%stream: stream<u8>) -> u8-stream-receiver;
+  create-guest-guest: func() -> tuple<u8-stream-sender, u8-stream-receiver>;
+}
+
+interface unit-streams {
+  use types.{unit-stream-sender, unit-stream-receiver};
+
+  create-guest-host: func() -> tuple<unit-stream-sender, stream>;
+  create-host-guest: func(%stream: stream) -> unit-stream-receiver;
+  create-guest-guest: func() -> tuple<unit-stream-sender, unit-stream-receiver>;
 }
 
 /// Test behavior of stdout and stderr.
@@ -77,10 +109,12 @@ interface wasi-p3-streams {
 world wasmo-testing {
   export calculator;
   export concat: func(a: string, b: string) -> string;
+  export futures;
   export parallel-sleep: async func(coroutine-count: u32, duration-millis: u64);
   export stdio;
   export streams;
   export sum: func(a: s64, b: s64) -> s64;
+  export types;
   export u8-streams;
   export unit-streams;
   export wasi-p3-streams;

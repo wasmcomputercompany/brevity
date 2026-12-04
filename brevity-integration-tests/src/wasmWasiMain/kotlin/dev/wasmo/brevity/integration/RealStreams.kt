@@ -1,19 +1,21 @@
 package dev.wasmo.brevity.integration
 
 import dev.wasmo.brevity.Stream
+import wit.wasmo.testing.StreamReceiver
+import wit.wasmo.testing.StreamSender
 import wit.wasmo.testing.Streams
 
 internal class RealStreams : Streams {
-  override fun createGuestHost(): Pair<Streams.SenderTester, Stream.Receiver<String>> {
+  override fun createGuestHost(): Pair<StreamSender, Stream.Receiver<String>> {
     val stream = Stream<String>()
-    return RealSenderTester(stream.sender) to stream.receiver
+    return StreamSenderTester(stream.sender) to stream.receiver
   }
 
-  override fun createGuestGuest(): Pair<Streams.SenderTester, Streams.ReceiverTester> {
+  override fun createGuestGuest(): Pair<StreamSender, StreamReceiver> {
     val stream = Stream<String>()
-    return RealSenderTester(stream.sender) to RealReceiverTester(stream.receiver)
+    return StreamSenderTester(stream.sender) to StreamReceiverTester(stream.receiver)
   }
 
-  override fun createHostGuest(stream: Stream.Receiver<String>) =
-    RealReceiverTester(stream)
+  override fun createHostGuest(stream: Stream.Receiver<String>): StreamReceiver =
+    StreamReceiverTester(stream)
 }

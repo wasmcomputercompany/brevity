@@ -6,12 +6,12 @@ import dev.wasmo.brevity.sendSome
 import okio.Buffer
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
-import wit.wasmo.testing.U8Streams.U8ReceiverTester
-import wit.wasmo.testing.U8Streams.U8SenderTester
+import wit.wasmo.testing.U8StreamReceiver
+import wit.wasmo.testing.U8StreamSender
 
-internal class RealU8SenderTester(
+internal class U8StreamSenderTester(
   private val sender: Stream.Sender<UByte>,
-) : U8SenderTester() {
+) : U8StreamSender() {
   override suspend fun sendSome(
     values: ByteString,
     offset: Int,
@@ -25,9 +25,9 @@ internal class RealU8SenderTester(
   }
 }
 
-internal class RealU8ReceiverTester(
+internal class U8StreamReceiverTester(
   private val receiver: Stream.Receiver<UByte>,
-) : U8ReceiverTester() {
+) : U8StreamReceiver() {
   override suspend fun receive(
     valuesSize: Int,
     offset: Int,

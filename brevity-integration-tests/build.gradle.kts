@@ -19,8 +19,16 @@ kotlin {
     commonMain {
       dependencies {
         implementation(libs.kotlinx.coroutines.core)
+        implementation(libs.kotlinx.coroutines.test)
         implementation(projects.brevity)
         implementation(projects.wasi.brevityWasiP3)
+      }
+    }
+    jvmMain {
+      dependencies {
+        implementation(projects.wasi.brevityWasi)
+        implementation(projects.wasi.brevityWasiP1)
+        implementation(projects.wasi.brevityWasiP2)
       }
     }
     jvmTest {
@@ -31,9 +39,6 @@ kotlin {
         implementation(libs.okhttp)
         implementation(libs.okio)
         implementation(libs.okio.fakefilesystem)
-        implementation(projects.wasi.brevityWasi)
-        implementation(projects.wasi.brevityWasiP1)
-        implementation(projects.wasi.brevityWasiP2)
       }
     }
   }
