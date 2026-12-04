@@ -39,6 +39,7 @@ RUN set -o errexit -o nounset \
     && which unzip
 
 # Rust.
+# https://releases.rs/
 RUN apk add --no-cache \
         ca-certificates \
         musl-dev \
@@ -46,7 +47,7 @@ RUN apk add --no-cache \
 ENV RUSTUP_HOME="/usr/local/rustup"
 ENV CARGO_HOME="/usr/local/cargo"
 ENV PATH="/usr/local/cargo/bin:$PATH"
-ENV RUST_VERSION="1.100.0-beta.7"
+ENV RUST_VERSION="1.100.1"
 RUN set -eux; \
     \
     arch="$(apk --print-arch)"; \
@@ -94,8 +95,9 @@ RUN echo "Adding Rust WebAssembly tools" \
     && rm -rf /root/sample_project
 
 # Gradle.
-ENV GRADLE_VERSION="9.5.1"
-ARG GRADLE_DOWNLOAD_SHA256="bafc141b619ad6350fd975fc903156dd5c151998cc8b058e8c1044ab5f7b031f"
+# https://gradle.org/releases/
+ENV GRADLE_VERSION="9.9.3"
+ARG GRADLE_DOWNLOAD_SHA256="4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b"
 ENV GRADLE_HOME="/opt/gradle"
 VOLUME "/home/gradle/.gradle"
 WORKDIR "/home/gradle"
@@ -130,7 +132,7 @@ RUN set -o errexit -o nounset \
 USER root
 
 # Node.
-ENV NODE_VERSION="26.1.0"
+ENV NODE_VERSION="26.13.0"
 RUN --mount=type=cache,target=/downloads,rw \
     set -o errexit -o nounset \
     \
@@ -139,12 +141,12 @@ RUN --mount=type=cache,target=/downloads,rw \
         x86_64) \
             export ARCH='x64'; \
             export OPENSSL_ARCH=linux-'x86_64'; \
-            export NODE_DOWNLOAD_SHA256='e89b5c628c7058673c6c3b363f8d2219e211cd37dd4cb9204b4208110d7bbe78'; \
+            export NODE_DOWNLOAD_SHA256='22d5be50b7a52a49b4e30e3349a24a5753e3c8b401d0f7a404019dbd4c39216c'; \
             ;; \
         aarch64) \
             export ARCH='arm64'; \
             export OPENSSL_ARCH='linux-aarch64'; \
-            export NODE_DOWNLOAD_SHA256='b8504211d22d83f35764536482a782930ab09c2a1dddda6229bfa9057b103371'; \
+            export NODE_DOWNLOAD_SHA256='846b6ac7330a6ca4b89bc53e8540a0b13c0ab513c2cdad4b7e184503bf83c0db'; \
             ;; \
         *) ;; \
         esac \
@@ -166,7 +168,7 @@ RUN --mount=type=cache,target=/downloads,rw \
 
 # Kotlin toolchain.
 # We run '--version' because it downloads its dependencies on the first run.
-ENV KOTLIN_CLI_VERSION="0.13.0"
+ENV KOTLIN_CLI_VERSION="0.14.1"
 ENV KOTLIN_CLI_HOME="/root/.local/bin"
 ENV KOTLIN_CLI_JAVA_HOME="$JAVA_HOME"
 ENV KOTLIN_CLI_NO_WELCOME_BANNER="1"

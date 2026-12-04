@@ -69,7 +69,7 @@ allprojects {
         download = false
         command.set("/usr/local/bin/node")
       }
-      version = "26.1.0"
+      version = "26.13.0"
     }
   }
 }
