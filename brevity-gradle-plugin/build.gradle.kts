@@ -57,4 +57,3 @@ project.plugins.withType<MavenPublishBasePlugin> {
     )
   }
 }
-

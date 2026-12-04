@@ -45,10 +45,6 @@ object Symbols {
   object KotlinWasm {
     val ComponentModelInternalApi = ClassName("kotlin.wasm.unsafe", "ComponentModelInternalApi")
     val ExperimentalWasmInterop = ClassName("kotlin.wasm", "ExperimentalWasmInterop")
-    val FreeAllComponentModelReallocAllocatedMemory = MemberName(
-      "kotlin.wasm.unsafe",
-      "freeAllComponentModelReallocAllocatedMemory",
-    )
     val MemoryAllocator = ClassName("kotlin.wasm.unsafe", "MemoryAllocator")
     val Pointer = ClassName("kotlin.wasm.unsafe", "Pointer")
     val UnsafeWasmMemoryApi = ClassName("kotlin.wasm.unsafe", "UnsafeWasmMemoryApi")

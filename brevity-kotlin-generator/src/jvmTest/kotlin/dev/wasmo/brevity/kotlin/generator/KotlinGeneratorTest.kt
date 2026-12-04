@@ -135,7 +135,6 @@ class KotlinGeneratorTest {
       import kotlin.wasm.unsafe.ComponentModelInternalApi
       import kotlin.wasm.unsafe.Pointer
       import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
-      import kotlin.wasm.unsafe.freeAllComponentModelReallocAllocatedMemory
 
       @WasmExport("run")
       internal fun time_run_export(argsAddress: Int, argsSize: Int): Int {
@@ -148,7 +147,6 @@ class KotlinGeneratorTest {
           Pointer(stringAddress.toUInt()).loadString(stringByteCount)
         }
         val args_ = list
-        freeAllComponentModelReallocAllocatedMemory()
         val result = guest_.run(
           args = args_,
         )
@@ -467,7 +465,6 @@ class KotlinGeneratorTest {
       import kotlin.wasm.WasmImport
       import kotlin.wasm.unsafe.ComponentModelInternalApi
       import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
-      import kotlin.wasm.unsafe.freeAllComponentModelReallocAllocatedMemory
       import kotlin.wasm.unsafe.withScopedMemoryAllocator
 
       @WasmImport(
@@ -491,7 +488,6 @@ class KotlinGeneratorTest {
             )
             loadClocksTypesDatetimeImport(resultParameter)
           }
-          freeAllComponentModelReallocAllocatedMemory()
           return result
         }
       }
@@ -518,7 +514,6 @@ class KotlinGeneratorTest {
       import kotlin.wasm.WasmImport
       import kotlin.wasm.unsafe.ComponentModelInternalApi
       import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
-      import kotlin.wasm.unsafe.freeAllComponentModelReallocAllocatedMemory
 
       @WasmImport(
         module = "wasi:clocks/types@0.2.12",
@@ -537,7 +532,6 @@ class KotlinGeneratorTest {
           val result = types_pollable_ready_import(
             this.rep,
           )
-          freeAllComponentModelReallocAllocatedMemory()
           return (result != 0)
         }
 
@@ -545,7 +539,6 @@ class KotlinGeneratorTest {
           types_pollable_close_import(
             this.rep,
           )
-          freeAllComponentModelReallocAllocatedMemory()
         }
       }
 

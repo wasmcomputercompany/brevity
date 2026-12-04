@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalUnsignedTypes::class)
-
 package dev.wasmo.brevity.okio
 
 import dev.wasmo.brevity.Stream

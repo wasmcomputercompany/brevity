@@ -18,6 +18,6 @@ abstract class StreamBinding<T> {
   abstract fun cancelWrite(index: Int): Int
   abstract fun dropRead(index: Int)
   abstract fun dropWrite(index: Int)
-  abstract fun store(memoryAllocator: MemoryAllocator, address: Pointer, value: T)
+  abstract fun store(memoryAllocator: MemoryAllocator, address: Pointer, value_: T)
   abstract fun load(address: Pointer): T
 }

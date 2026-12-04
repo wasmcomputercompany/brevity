@@ -19,6 +19,7 @@ import wit.wasmo.testing.guest
  * Note that [EagerInitialization] is necessary to trigger the side effect of initializing the
  * exported worlds.
  */
+@Suppress("DEPRECATION") // https://youtrack.jetbrains.com/issue/KT-63218
 @OptIn(ExperimentalStdlibApi::class)
 @EagerInitialization
 val actuallyInitialize = run {

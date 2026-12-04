@@ -66,9 +66,13 @@ class HostBridge {
     return rep
   }
 
-  fun <T : Resource> getExportedResource(rep: Int): T {
-    val resource = repToExportedResource[rep] ?: error("unexpected rep: $rep")
-    return resource as T
+  @PublishedApi
+  internal fun getExportedResourceInternal(rep: Int): Resource {
+    return repToExportedResource[rep] ?: error("unexpected rep: $rep")
+  }
+
+  inline fun <reified T : Resource> getExportedResource(rep: Int): T {
+    return getExportedResourceInternal(rep) as T
   }
 
   fun <T : Resource> putImportedResource(resource: T): Int {
@@ -77,9 +81,13 @@ class HostBridge {
     return rep
   }
 
-  fun <T : Resource> getImportedResource(rep: Int): T {
-    val resource = repToImportedResource[rep] ?: error("unexpected rep: $rep")
-    return resource as T
+  @PublishedApi
+  internal fun getImportedResourceInternal(rep: Int): Resource {
+    return repToImportedResource[rep] ?: error("unexpected rep: $rep")
+  }
+
+  inline fun <reified T : Resource> getImportedResource(rep: Int): T {
+    return getImportedResourceInternal(rep) as T
   }
 
   @BrevityInternalApi

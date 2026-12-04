@@ -1,6 +1,8 @@
 @file:OptIn(
-  BrevityInternalApi::class, UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class,
-  ExperimentalUnsignedTypes::class,
+  BrevityInternalApi::class,
+  UnsafeWasmMemoryApi::class,
+  ExperimentalWasmInterop::class,
+  ExperimentalCoroutinesApi::class,
 )
 @file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 
@@ -19,6 +21,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
 import kotlin.wasm.unsafe.withScopedMemoryAllocator
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 actual class Stream<T> {
   actual val sender = Sender(this)
@@ -104,6 +107,7 @@ actual class Stream<T> {
             // TODO: this leaks elements writeResult.progress until count.
             throw CancellationException()
           }
+
           CopyResult.Dropped -> _receiverClosed = true
         }
 
@@ -115,11 +119,11 @@ actual class Stream<T> {
       if (closed) return
       closed = true
 
-      // TODO: do something smart if the binding isn't initialized.
-      try {
-        val binding = pair.deferredBinding.getCompleted()
-        binding.dropWrite(rep)
-      } catch (_: IllegalStateException) {
+      pair.deferredBinding.run {
+        invokeOnCompletion {
+          if (getCompletionExceptionOrNull() != null) return@invokeOnCompletion
+          getCompleted().dropWrite(rep)
+        }
       }
       super.close()
     }
@@ -184,6 +188,7 @@ actual class Stream<T> {
             // TODO: this leaks elements 0 until readResult.progress.
             throw CancellationException()
           }
+
           CopyResult.Dropped -> _senderClosed = true
         }
 
@@ -197,11 +202,11 @@ actual class Stream<T> {
       if (closed) return
       closed = true
 
-      // TODO: do something smart if the binding isn't initialized.
-      try {
-        val binding = pair.deferredBinding.getCompleted()
-        binding.dropRead(rep)
-      } catch (_: IllegalStateException) {
+      pair.deferredBinding.run {
+        invokeOnCompletion {
+          if (getCompletionExceptionOrNull() != null) return@invokeOnCompletion
+          getCompleted().dropRead(rep)
+        }
       }
       super.close()
     }
