@@ -1198,4 +1198,278 @@ class BridgeEveryTypeTest {
       ),
     ),
   )
+
+  @Test
+  fun records() = BrevityExecutionTester(
+    workspace = workspace,
+    name = "records",
+    rawWitTypeDeclarations = """
+      |record loyalty-card { stamps: u32 }
+      |record label { text: string }
+      |record nutrition { vegan: bool, calories: u16, sugar-grams: f32, sodium-mg: u64, fat-grams: f64, grade: char }
+      |record box { label: string, flavours: list<string>, barcode: list<u8> }
+      |enum glaze { plain, maple, chocolate }
+      |flags toppings { sprinkles, nuts, coconut }
+      |variant filling { none, jam(string), custard(u8) }
+      |record special-order { glaze: glaze, toppings: toppings, filling: filling, discount: option<u8>, note: option<string>, stock: result<u16, string>, shelf: tuple<u8, u8> }
+      |record line-item { name: string, quantity: u8 }
+      |record receipt { id: u64, first: line-item, rest: list<line-item>, gift: option<line-item> }
+      |record keywords { unit-price: u32, %type: u8, in: u8, object: u8 }
+      |
+      """.trimMargin(),
+    rawWitUseStatements = """
+      |use types.{loyalty-card, label, nutrition, box, glaze, toppings, filling, special-order, line-item, receipt, keywords};
+      |
+      """.trimMargin(),
+    types = listOf(
+      SampleType(
+        id = Identifier("single-scalar-record"),
+        witType = "loyalty-card",
+        kotlinType = "wit.brevity.testing.LoyaltyCard",
+        rustType = "bindings::LoyaltyCard",
+        values = listOf(
+          SampleValue(kotlin = "wit.brevity.testing.LoyaltyCard(stamps = 0U)", rust = "(bindings::LoyaltyCard { stamps: 0 })"),
+          SampleValue(kotlin = "wit.brevity.testing.LoyaltyCard(stamps = 9U)", rust = "(bindings::LoyaltyCard { stamps: 9 })"),
+          SampleValue(kotlin = "wit.brevity.testing.LoyaltyCard(stamps = kotlin.UInt.MAX_VALUE)", rust = "(bindings::LoyaltyCard { stamps: u32::MAX })"),
+        ),
+      ),
+      SampleType(
+        id = Identifier("single-string-record"),
+        witType = "label",
+        kotlinType = "wit.brevity.testing.Label",
+        rustType = "bindings::Label",
+        values = listOf(
+          SampleValue(kotlin = "wit.brevity.testing.Label(text = \"\")", rust = "(bindings::Label { text: \"\".to_string() })"),
+          SampleValue(kotlin = "wit.brevity.testing.Label(text = \"Maple Dip\")", rust = "(bindings::Label { text: \"Maple Dip\".to_string() })"),
+          SampleValue(kotlin = "wit.brevity.testing.Label(text = \"\uD83C\uDF69s\")", rust = "(bindings::Label { text: \"\uD83C\uDF69s\".to_string() })"),
+        ),
+        borrowRustValue = { "&($it)" }
+      ),
+      SampleType(
+        id = Identifier("mixed-scalars-record"),
+        witType = "nutrition",
+        kotlinType = "wit.brevity.testing.Nutrition",
+        rustType = "bindings::Nutrition",
+        values = listOf(
+          SampleValue(
+            kotlin = "wit.brevity.testing.Nutrition(vegan = false, calories = 0.toUShort(), sugarGrams = 0.0f, sodiumMg = 0UL, fatGrams = 0.0, grade = 'F'.code)",
+            rust = "(bindings::Nutrition { vegan: false, calories: 0, sugar_grams: 0.0, sodium_mg: 0, fat_grams: 0.0, grade: 'F' })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Nutrition(vegan = true, calories = 260.toUShort(), sugarGrams = 12.5f, sodiumMg = 330UL, fatGrams = 14.25, grade = 'A'.code)",
+            rust = "(bindings::Nutrition { vegan: true, calories: 260, sugar_grams: 12.5, sodium_mg: 330, fat_grams: 14.25, grade: 'A' })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Nutrition(vegan = true, calories = kotlin.UShort.MAX_VALUE, sugarGrams = kotlin.Float.MAX_VALUE, sodiumMg = kotlin.ULong.MAX_VALUE, fatGrams = kotlin.Double.NEGATIVE_INFINITY, grade = 0x1F369)",
+            rust = "(bindings::Nutrition { vegan: true, calories: u16::MAX, sugar_grams: f32::MAX, sodium_mg: u64::MAX, fat_grams: f64::NEG_INFINITY, grade: '\\u{1F369}' })"
+          ),
+        ),
+      ),
+      SampleType(
+        id = Identifier("list-fields-record"),
+        witType = "box",
+        kotlinType = "wit.brevity.testing.Box",
+        rustType = "bindings::Box",
+        values = listOf(
+          SampleValue(
+            kotlin = "wit.brevity.testing.Box(label = \"\", flavours = listOf(), barcode = okio.ByteString.EMPTY)",
+            rust = "(bindings::Box { label: \"\".to_string(), flavours: vec![], barcode: vec![] })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Box(label = \"Assorted\", flavours = listOf(\"glazed\", \"jelly\", \"\"), barcode = okio.ByteString.of(0.toByte(), 127.toByte(), 128.toByte(), 255.toByte()))",
+            rust = "(bindings::Box { label: \"Assorted\".to_string(), flavours: vec![\"glazed\".to_string(), \"jelly\".to_string(), \"\".to_string()], barcode: vec![0, 127, 128, 255] })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Box(label = \"\uD83C\uDF69\", flavours = listOf(\"\uD83C\uDF53\"), barcode = okio.ByteString.of(7.toByte()))",
+            rust = "(bindings::Box { label: \"\uD83C\uDF69\".to_string(), flavours: vec![\"\uD83C\uDF53\".to_string()], barcode: vec![7] })"
+          ),
+        ),
+        borrowRustValue = { "&($it)" }
+      ),
+      SampleType(
+        id = Identifier("compound-fields-record"),
+        witType = "special-order",
+        kotlinType = "wit.brevity.testing.SpecialOrder",
+        rustType = "bindings::SpecialOrder",
+        values = listOf(
+          SampleValue(
+            kotlin = "wit.brevity.testing.SpecialOrder(" +
+              "glaze = wit.brevity.testing.Glaze.Plain, " +
+              "toppings = wit.brevity.testing.Toppings(sprinkles = false, nuts = false, coconut = false), " +
+              "filling = wit.brevity.testing.Filling.None, " +
+              "discount = null, note = null, " +
+              "stock = dev.wasmo.brevity.Result.Error<UShort, String>(\"sold out\"), " +
+              "shelf = Pair(0.toUByte(), 0.toUByte()))",
+            rust = "(bindings::SpecialOrder { " +
+              "glaze: bindings::Glaze::Plain, " +
+              "toppings: bindings::Toppings::empty(), " +
+              "filling: bindings::Filling::None, " +
+              "discount: None, note: None, " +
+              "stock: Err(\"sold out\".to_string()), " +
+              "shelf: (0, 0) })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.SpecialOrder(" +
+              "glaze = wit.brevity.testing.Glaze.Maple, " +
+              "toppings = wit.brevity.testing.Toppings(sprinkles = true, nuts = false, coconut = true), " +
+              "filling = wit.brevity.testing.Filling.Jam(\"raspberry\"), " +
+              "discount = 10.toUByte(), note = \"\", " +
+              "stock = dev.wasmo.brevity.Result.Ok<UShort, String>(12.toUShort()), " +
+              "shelf = Pair(1.toUByte(), 2.toUByte()))",
+            rust = "(bindings::SpecialOrder { " +
+              "glaze: bindings::Glaze::Maple, " +
+              "toppings: bindings::Toppings::SPRINKLES | bindings::Toppings::COCONUT, " +
+              "filling: bindings::Filling::Jam(\"raspberry\".to_string()), " +
+              "discount: Some(10), note: Some(\"\".to_string()), " +
+              "stock: Ok(12), " +
+              "shelf: (1, 2) })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.SpecialOrder(" +
+              "glaze = wit.brevity.testing.Glaze.Chocolate, " +
+              "toppings = wit.brevity.testing.Toppings(sprinkles = true, nuts = true, coconut = true), " +
+              "filling = wit.brevity.testing.Filling.Custard(kotlin.UByte.MAX_VALUE), " +
+              "discount = kotlin.UByte.MAX_VALUE, note = \"extra \uD83C\uDF69\", " +
+              "stock = dev.wasmo.brevity.Result.Ok<UShort, String>(kotlin.UShort.MAX_VALUE), " +
+              "shelf = Pair(kotlin.UByte.MAX_VALUE, kotlin.UByte.MAX_VALUE))",
+            rust = "(bindings::SpecialOrder { " +
+              "glaze: bindings::Glaze::Chocolate, " +
+              "toppings: bindings::Toppings::NUTS | bindings::Toppings::SPRINKLES | bindings::Toppings::COCONUT, " +
+              "filling: bindings::Filling::Custard(u8::MAX), " +
+              "discount: Some(u8::MAX), note: Some(\"extra \uD83C\uDF69\".to_string()), " +
+              "stock: Ok(u16::MAX), " +
+              "shelf: (u8::MAX, u8::MAX) })"
+          ),
+        ),
+        borrowRustValue = { "&($it)" }
+      ),
+      SampleType(
+        id = Identifier("nested-record-record"),
+        witType = "receipt",
+        kotlinType = "wit.brevity.testing.Receipt",
+        rustType = "bindings::Receipt",
+        values = listOf(
+          SampleValue(
+            kotlin = "wit.brevity.testing.Receipt(id = 0UL, " +
+              "first = wit.brevity.testing.LineItem(name = \"\", quantity = 0.toUByte()), " +
+              "rest = listOf(), " +
+              "gift = null)",
+            rust = "(bindings::Receipt { id: 0, " +
+              "first: bindings::LineItem { name: \"\".to_string(), quantity: 0 }, " +
+              "rest: vec![], " +
+              "gift: None })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Receipt(id = 42UL, " +
+              "first = wit.brevity.testing.LineItem(name = \"Maple Dip\", quantity = 6.toUByte()), " +
+              "rest = listOf(wit.brevity.testing.LineItem(name = \"Pink Sprinkle\", quantity = 12.toUByte()), wit.brevity.testing.LineItem(name = \"Coffee\", quantity = 1.toUByte())), " +
+              "gift = wit.brevity.testing.LineItem(name = \"Donut Hole\", quantity = 1.toUByte()))",
+            rust = "(bindings::Receipt { id: 42, " +
+              "first: bindings::LineItem { name: \"Maple Dip\".to_string(), quantity: 6 }, " +
+              "rest: vec![bindings::LineItem { name: \"Pink Sprinkle\".to_string(), quantity: 12 }, bindings::LineItem { name: \"Coffee\".to_string(), quantity: 1 }], " +
+              "gift: Some(bindings::LineItem { name: \"Donut Hole\".to_string(), quantity: 1 }) })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Receipt(id = kotlin.ULong.MAX_VALUE, " +
+              "first = wit.brevity.testing.LineItem(name = \"\uD83C\uDF69\", quantity = kotlin.UByte.MAX_VALUE), " +
+              "rest = listOf(wit.brevity.testing.LineItem(name = \"\", quantity = 0.toUByte())), " +
+              "gift = null)",
+            rust = "(bindings::Receipt { id: u64::MAX, " +
+              "first: bindings::LineItem { name: \"\uD83C\uDF69\".to_string(), quantity: u8::MAX }, " +
+              "rest: vec![bindings::LineItem { name: \"\".to_string(), quantity: 0 }], " +
+              "gift: None })"
+          ),
+        ),
+        borrowRustValue = { "&($it)" }
+      ),
+      SampleType(
+        id = Identifier("escaped-field-names-record"),
+        witType = "keywords",
+        kotlinType = "wit.brevity.testing.Keywords",
+        rustType = "bindings::Keywords",
+        values = listOf(
+          SampleValue(
+            kotlin = "wit.brevity.testing.Keywords(unitPrice = 0U, type = 0.toUByte(), `in` = 0.toUByte(), `object` = 0.toUByte())",
+            rust = "(bindings::Keywords { unit_price: 0, type_: 0, in_: 0, object: 0 })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Keywords(unitPrice = 1U, type = 2.toUByte(), `in` = 3.toUByte(), `object` = 4.toUByte())",
+            rust = "(bindings::Keywords { unit_price: 1, type_: 2, in_: 3, object: 4 })"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Keywords(unitPrice = kotlin.UInt.MAX_VALUE, type = kotlin.UByte.MAX_VALUE, `in` = kotlin.UByte.MAX_VALUE, `object` = kotlin.UByte.MAX_VALUE)",
+            rust = "(bindings::Keywords {  unit_price: u32::MAX, type_: u8::MAX, in_: u8::MAX, object: u8::MAX })"
+          ),
+        ),
+      ),
+    ),
+  )
+
+  @Test
+  fun wideRecords(): BrevityExecutionTester {
+    val recordSizes = listOf(
+      15, // Last flat size for Async.
+      16, // Last flat size for Sync.
+      17, // Both not flattened.
+    )
+    return BrevityExecutionTester(
+      workspace = workspace,
+      name = "wideRecords",
+      rawWitTypeDeclarations = recordSizes.joinToString(separator = "\n") { size ->
+        """
+        |record wide-record-${size} {
+        |  ${List(size) { "f${it + 1}: u32" }.joinToString(separator = ",")}
+        |}
+        |
+        """.trimMargin()
+      },
+      rawWitUseStatements = """
+        |use types.{${recordSizes.joinToString { "wide-record-$it" }}};
+        |
+        """.trimMargin(),
+      types = recordSizes.map { i ->
+        SampleType(
+          id = Identifier("wide-record-$i"),
+          witType = "wide-record-$i",
+          kotlinType = "wit.brevity.testing.WideRecord${i}",
+          rustType = "bindings::WideRecord${i}",
+          values = buildList {
+            // Zeroed out
+            add(
+              SampleValue(
+                kotlin = "wit.brevity.testing.WideRecord${i}(${
+                  List(i) { param -> "f${param + 1} = 0U" }.joinToString(separator = ",")
+                })",
+                rust = "(bindings::WideRecord${i} { ${
+                  List(i) { param -> "f${param + 1}: 0" }.joinToString(separator = ",")
+                }})",
+              ),
+            )
+            // Incrementing
+            add(
+              SampleValue(
+                kotlin = "wit.brevity.testing.WideRecord${i}(${
+                  List(i) { param -> "f${param + 1} = ${param}U" }.joinToString(separator = ",")
+                })",
+                rust = "(bindings::WideRecord${i} { ${
+                  List(i) { param -> "f${param + 1}: $param" }.joinToString(separator = ",")
+                }})",
+              ),
+            )
+            // All MAX_VALUE
+            add(
+              SampleValue(
+                kotlin = "wit.brevity.testing.WideRecord${i}(${
+                  List(i) { param -> "f${param + 1} = kotlin.UInt.MAX_VALUE" }.joinToString(separator = ",")
+                })",
+                rust = "(bindings::WideRecord${i} { ${
+                  List(i) { param -> "f${param + 1}: u32::MAX" }.joinToString(separator = ",")
+                }})",
+              ),
+            )
+          },
+        )
+      },
+    )
+  }
 }
