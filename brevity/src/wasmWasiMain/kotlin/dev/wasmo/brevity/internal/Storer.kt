@@ -18,6 +18,18 @@ internal interface Storer<T> {
     address: Pointer,
   )
 
+  class ValueStorer<T>(
+    private val value: T,
+  ) : Storer<T> {
+    override fun store(
+      binding: StreamBinding<T>,
+      memoryAllocator: MemoryAllocator,
+      address: Pointer,
+    ) {
+      binding.store(memoryAllocator, address, value)
+    }
+  }
+
   class ListStorer<T>(
     private val list: List<T>,
   ) : Storer<T> {

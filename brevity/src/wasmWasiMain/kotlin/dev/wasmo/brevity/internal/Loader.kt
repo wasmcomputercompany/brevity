@@ -14,6 +14,18 @@ internal interface Loader<T> {
     count: Int,
   )
 
+  class ValueLoader<T> : Loader<T> {
+    var value: T? = null
+
+    override fun load(
+      binding: StreamBinding<T>,
+      address: Pointer,
+      count: Int,
+    ) {
+      value = binding.load(address)
+    }
+  }
+
   class ListLoader<T> : Loader<T> {
     var list: List<T> = listOf()
       private set

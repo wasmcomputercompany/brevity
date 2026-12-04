@@ -1,8 +1,4 @@
-@file:OptIn(
-  BrevityInternalApi::class,
-  UnsafeWasmMemoryApi::class,
-  ExperimentalWasmInterop::class,
-)
+@file:OptIn(BrevityInternalApi::class)
 @file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 
 package dev.wasmo.brevity
@@ -11,17 +7,15 @@ import dev.wasmo.brevity.internal.BrevityInternalApi
 import dev.wasmo.brevity.internal.Loader
 import dev.wasmo.brevity.internal.Storer
 import dev.wasmo.brevity.internal.StreamBinding
+import dev.wasmo.brevity.internal.StreamEnd
 import dev.wasmo.brevity.internal.StreamEndId
-import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
 import kotlinx.coroutines.CompletableDeferred
 
-actual class Stream<T> {
+actual class Stream<T> actual constructor() {
   internal val deferredBinding = CompletableDeferred<StreamBinding<T>>()
 
   actual val sender = Sender(this, deferredBinding)
   actual val receiver = Receiver(this, deferredBinding)
-
-  actual constructor()
 
   actual operator fun component1() = sender
   actual operator fun component2() = receiver
