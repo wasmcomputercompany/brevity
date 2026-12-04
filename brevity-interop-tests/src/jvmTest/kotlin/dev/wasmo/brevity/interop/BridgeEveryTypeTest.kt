@@ -369,6 +369,24 @@ class BridgeEveryTypeTest {
         borrowRustValue = { "&($it)" },
       ),
       SampleType(
+        id = Identifier("list-u8"),
+        witType = "list<u8>",
+        kotlinType = "okio.ByteString",
+        rustType = "Vec<u8>",
+        values = listOf(
+          SampleValue(kotlin = "okio.ByteString.EMPTY", rust = "vec![]"),
+          SampleValue(kotlin = "okio.ByteString.of(0.toByte())", rust = "vec![0]"),
+          SampleValue(
+            kotlin = "okio.ByteString.of(0.toByte(), 127.toByte(), 128.toByte(), 255.toByte())",
+            rust = "vec![0, 127, 128, 255]"),
+          SampleValue(
+            kotlin = "okio.ByteString.of(*ByteArray(4096) { it.toByte() })",
+            rust = "((0..4096).map(|i| i as u8).collect::<Vec<u8>>())"
+          ),
+        ),
+        borrowRustValue = { "&($it)" },
+      ),
+      SampleType(
         id = Identifier("list-s32"),
         kotlinEqualityMethod = "contentEquals",
         witType = "list<s32>",
@@ -732,6 +750,26 @@ class BridgeEveryTypeTest {
         borrowRustValue = { "(($it).0.as_str(), ($it).1, ($it).2, ($it).3)" },
       ),
       SampleType(
+        id = Identifier("five-ubytes"),
+        witType = "tuple<u8, u8, u8, u8, u8>",
+        kotlinType = "List<UByte>",
+        rustType = "(u8, u8, u8, u8, u8)",
+        values = listOf(
+          SampleValue(
+            kotlin = "listOf(0.toUByte(), 0.toUByte(), 0.toUByte(), 0.toUByte(), 0.toUByte())",
+            rust = "(0, 0, 0, 0, 0)",
+          ),
+          SampleValue(
+            kotlin = "listOf(255.toUByte(), 255.toUByte(), 255.toUByte(), 255.toUByte(), 255.toUByte())",
+            rust = "(255, 255, 255, 255, 255)",
+          ),
+          SampleValue(
+            kotlin = "listOf(2.toUByte(), 4.toUByte(), 8.toUByte(), 16.toUByte(), 32.toUByte())",
+            rust = "(2, 4, 8, 16, 32)",
+          ),
+        ),
+      ),
+      SampleType(
         id = Identifier("quintuple-colour-space"),
         witType = "tuple<u8, u8, u8, u8, colour-space>",
         kotlinType = "List<*>",
@@ -962,8 +1000,8 @@ class BridgeEveryTypeTest {
             rust = "vec![(\"Maple Dip\".to_string(), 1.99, true), (\"Pink Sprinkle\".to_string(), 9.99, false)]"
           ),
           SampleValue(
-            kotlin = "listOf(Triple(\"\uD83D\uDCA1\", 0.99, true), Triple(\"Coffee\", 1.50, true), Triple(\"Latte\", 4.99, false))",
-            rust = "vec![(\"\uD83D\uDCA1\".to_string(), 0.99, true), (\"Coffee\".to_string(), 1.50, true), (\"Latte\".to_string(), 4.99, false)]"
+            kotlin = "listOf(Triple(\"\uD83C\uDF69\", 0.99, true), Triple(\"Coffee\", 1.50, true), Triple(\"Latte\", 4.99, false))",
+            rust = "vec![(\"\uD83C\uDF69\".to_string(), 0.99, true), (\"Coffee\".to_string(), 1.50, true), (\"Latte\".to_string(), 4.99, false)]"
           ),
         ),
         borrowRustValue = { "&($it)" }
@@ -1045,7 +1083,7 @@ class BridgeEveryTypeTest {
         rustType = "Result<(), String>",
         values = listOf(
           SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<Unit, String>(\"\")", rust = "std::result::Result::Err(\"\".to_string())"),
-          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<Unit, String>(\"Out of \uD83D\uDCA1s.\")", rust = "std::result::Result::Err(\"Out of \uD83D\uDCA1s.\".to_string())"),
+          SampleValue(kotlin = "dev.wasmo.brevity.Result.Error<Unit, String>(\"Out of \uD83C\uDF69s.\")", rust = "std::result::Result::Err(\"Out of \uD83C\uDF69s.\".to_string())"),
           SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<Unit, String>(Unit)", rust = "std::result::Result::Ok(())"),
         ),
         borrowRustValue = { "$it.as_ref().map_err(|e| e.as_str()).copied()" }
@@ -1075,6 +1113,88 @@ class BridgeEveryTypeTest {
           SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<UByte, ULong>(kotlin.UByte.MIN_VALUE)", rust = "std::result::Result::Ok(u8::MIN)"),
           SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<UByte, ULong>(kotlin.UByte.MAX_VALUE)", rust = "std::result::Result::Ok(u8::MAX)"),
         ),
+      ),
+    ),
+  )
+
+  @Test
+  fun variants() = BrevityExecutionTester(
+    workspace = workspace,
+    name = "variants",
+    rawWitTypeDeclarations = """
+      |variant filter { all, none, some(list<string>) }
+      |variant number { small(s32), big(s64), narrow(f32), wide(f64) }
+      |variant measurement { count(u32), ratio(f32) }
+      |record size { width: u32, height: u32 }
+      |variant event { quit, key(char), move(tuple<s32, s32>), text(string), resize(size) }
+      |
+      """.trimMargin(),
+    rawWitUseStatements = """
+      |use types.{filter, number, measurement, size, event};
+      |
+      """.trimMargin(),
+    types = listOf(
+      SampleType(
+        id = Identifier("variant-with-and-without-payloads"),
+        witType = "filter",
+        kotlinType = "wit.brevity.testing.Filter",
+        rustType = "bindings::Filter",
+        values = listOf(
+          SampleValue(kotlin = "wit.brevity.testing.Filter.All", rust = "bindings::Filter::All"),
+          SampleValue(kotlin = "wit.brevity.testing.Filter.None", rust = "bindings::Filter::None"),
+          SampleValue(kotlin = "wit.brevity.testing.Filter.Some(listOf())", rust = "bindings::Filter::Some(vec![])"),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Filter.Some(listOf(\"glazed\", \"jelly\"))",
+            rust = "bindings::Filter::Some(vec![\"glazed\".to_string(), \"jelly\".to_string()])"
+          ),
+        ),
+        borrowRustValue = { "&($it)" }
+      ),
+      SampleType(
+        id = Identifier("variant-merged-core-payloads"),
+        witType = "number",
+        kotlinType = "wit.brevity.testing.Number",
+        rustType = "bindings::Number",
+        values = listOf(
+          SampleValue(kotlin = "wit.brevity.testing.Number.Small(-1)", rust = "bindings::Number::Small(-1)"),
+          SampleValue(kotlin = "wit.brevity.testing.Number.Small(kotlin.Int.MAX_VALUE)", rust = "bindings::Number::Small(i32::MAX)"),
+          SampleValue(kotlin = "wit.brevity.testing.Number.Big(kotlin.Long.MIN_VALUE)", rust = "bindings::Number::Big(i64::MIN)"),
+          SampleValue(kotlin = "wit.brevity.testing.Number.Narrow(1.5f)", rust = "bindings::Number::Narrow(1.5)"),
+          SampleValue(kotlin = "wit.brevity.testing.Number.Wide(-2.5)", rust = "bindings::Number::Wide(-2.5)"),
+          SampleValue(kotlin = "wit.brevity.testing.Number.Wide(kotlin.Double.MAX_VALUE)", rust = "bindings::Number::Wide(f64::MAX)"),
+        ),
+      ),
+      SampleType(
+        id = Identifier("variant-sharing-32bit-payload"),
+        witType = "measurement",
+        kotlinType = "wit.brevity.testing.Measurement",
+        rustType = "bindings::Measurement",
+        values = listOf(
+          SampleValue(kotlin = "wit.brevity.testing.Measurement.Count(0U)", rust = "bindings::Measurement::Count(0)"),
+          SampleValue(kotlin = "wit.brevity.testing.Measurement.Count(kotlin.UInt.MAX_VALUE)", rust = "bindings::Measurement::Count(u32::MAX)"),
+          SampleValue(kotlin = "wit.brevity.testing.Measurement.Ratio(0.5f)", rust = "bindings::Measurement::Ratio(0.5)"),
+          SampleValue(kotlin = "wit.brevity.testing.Measurement.Ratio(kotlin.Float.MAX_VALUE)", rust = "bindings::Measurement::Ratio(f32::MAX)"),
+        ),
+      ),
+      SampleType(
+        id = Identifier("variant-mixed-payloads"),
+        witType = "event",
+        kotlinType = "wit.brevity.testing.Event",
+        rustType = "bindings::Event",
+        values = listOf(
+          SampleValue(kotlin = "wit.brevity.testing.Event.Quit", rust = "bindings::Event::Quit"),
+          SampleValue(kotlin = "wit.brevity.testing.Event.Key('a'.code)", rust = "bindings::Event::Key('a')"),
+          SampleValue(kotlin = "wit.brevity.testing.Event.Move(1 to 2)", rust = "bindings::Event::Move((1, 2))"),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Event.Text(\"\uD83C\uDF69s are amazing!\")",
+            rust = "bindings::Event::Text(\"\uD83C\uDF69s are amazing!\".to_string())"
+          ),
+          SampleValue(
+            kotlin = "wit.brevity.testing.Event.Resize(wit.brevity.testing.Size(width = 10U, height = 15U))",
+            rust = "bindings::Event::Resize(bindings::Size{ width: 10, height: 15 })"
+          ),
+        ),
+        borrowRustValue = { "&($it)" }
       ),
     ),
   )
