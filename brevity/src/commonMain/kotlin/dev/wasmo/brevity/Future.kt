@@ -13,9 +13,23 @@ expect class Future<T> {
 
   class Sender<T> : Resource {
     suspend fun complete(value: T)
+
+    /**
+     * It is an error to drop a sender before calling [complete].
+     *
+     * @throws ConcurrentModificationException if there is a currently-suspended [complete] on this
+     *   sender.
+     */
+    override fun close()
   }
 
   class Receiver<T> : Resource {
     suspend fun await(): T
+
+    /**
+     * @throws ConcurrentModificationException if there is a currently-suspended [await] on this
+     *   receiver.
+     */
+    override fun close()
   }
 }

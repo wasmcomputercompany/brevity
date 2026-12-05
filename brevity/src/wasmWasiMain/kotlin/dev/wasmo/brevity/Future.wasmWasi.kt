@@ -1,34 +1,77 @@
 @file:Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
+@file:OptIn(BrevityInternalApi::class)
 
 package dev.wasmo.brevity
 
 import dev.wasmo.brevity.internal.BrevityInternalApi
+import dev.wasmo.brevity.internal.Loader
+import dev.wasmo.brevity.internal.Storer
 import dev.wasmo.brevity.internal.StreamBinding
+import dev.wasmo.brevity.internal.StreamEnd
+import dev.wasmo.brevity.internal.StreamEndId
+import kotlinx.coroutines.CompletableDeferred
 
 actual class Future<T> actual constructor() {
-  actual val sender = Sender(this)
-  actual val receiver = Receiver(this)
+  internal val deferredBinding = CompletableDeferred<StreamBinding<T>>()
+
+  actual val sender = Sender(this, deferredBinding)
+  actual val receiver = Receiver(this, deferredBinding)
 
   actual operator fun component1(): Sender<T> = sender
   actual operator fun component2(): Receiver<T> = receiver
 
-  actual class Sender<T> : Resource {
-    internal constructor(future: Future<T>)
+  @BrevityInternalApi
+  fun initBinding(binding: StreamBinding<T>) {
+    if (!sender.hasRep && !receiver.hasRep) {
+      val streamIds = binding.new()
+      sender.end.initRep((streamIds ushr 32).toInt())
+      receiver.end.initRep(streamIds.toInt())
+    }
+
+    deferredBinding.complete(binding)
+  }
+
+  actual class Sender<T> internal constructor(
+    private val future: Future<T>,
+    deferredBinding: CompletableDeferred<StreamBinding<T>>,
+  ) : Resource() {
+    internal val end = StreamEnd<T>(deferredBinding, this, StreamEndId.FutureWrite)
 
     actual suspend fun complete(value: T) {
-      TODO()
+      end.write(
+        count = 1,
+        storer = Storer.ValueStorer(value),
+      )
+    }
+
+    actual override fun close() {
+      end.close()
     }
   }
 
-  actual class Receiver<T> : Resource {
-    internal constructor(future: Future<T>)
+  actual class Receiver<T> internal constructor(
+    private val future: Future<T>,
+    deferredBinding: CompletableDeferred<StreamBinding<T>>,
+  ) : Resource() {
+    internal val end = StreamEnd<T>(deferredBinding, this, StreamEndId.FutureRead)
 
     @BrevityInternalApi
     fun initBinding(streamBinding: StreamBinding<T>) {
+      future.initBinding(streamBinding)
     }
 
     actual suspend fun await(): T {
-      TODO()
+      val loader = Loader.ValueLoader<T>()
+      val count = end.read(
+        count = 1,
+        loader = loader,
+      )
+      check(count == 1)
+      return loader.value as T
+    }
+
+    actual override fun close() {
+      end.close()
     }
   }
 }

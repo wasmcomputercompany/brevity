@@ -5,54 +5,105 @@ package dev.wasmo.brevity
 
 import dev.wasmo.brevity.internal.BrevityInternalApi
 import dev.wasmo.brevity.internal.HostBridge
-import dev.wasmo.brevity.internal.PackedCopyResult
 import dev.wasmo.brevity.internal.StreamBinding
+import dev.wasmo.brevity.internal.StreamEnd
+import dev.wasmo.brevity.internal.StreamEndId
+import dev.wasmo.brevity.internal.Waitable
 
 actual class Future<T> actual constructor() {
   actual val sender = Sender(this)
   actual val receiver = Receiver(this)
 
-  actual operator fun component1(): Sender<T> = sender
-  actual operator fun component2(): Receiver<T> = receiver
+  init {
+    this.sender.end.other = receiver.end
+    this.receiver.end.other = sender.end
+  }
 
-  actual class Sender<T> : Resource {
-    internal constructor(future: Future<T>)
+  actual operator fun component1() = sender
+  actual operator fun component2() = receiver
+
+  actual class Sender<T> internal constructor(
+    private val future: Future<T>,
+  ) : Waitable() {
+    internal val end = StreamEnd<T>(this, StreamEndId.FutureWrite)
 
     actual suspend fun complete(value: T) {
-      TODO()
+      end.hostTransfer(
+        data = StreamEnd.ListSource(listOf(value)),
+        count = 1,
+      )
     }
 
     @BrevityInternalApi
     fun write(address: Int): Int {
-      return PackedCopyResult.Blocked.value.toInt()
+      return end.guestTransfer(
+        address = address,
+        count = 1,
+      )
     }
 
     @BrevityInternalApi
     fun cancel(): Int {
-      TODO()
+      return end.cancel().value.toInt()
+    }
+
+    actual override fun close() {
+      end.close()
+      super.close()
     }
   }
 
-  actual class Receiver<T> : Resource {
-    internal constructor(future: Future<T>)
-
-    actual suspend fun await(): T {
-      TODO()
-    }
+  actual class Receiver<T> internal constructor(
+    internal val future: Future<T>,
+  ) : Waitable() {
+    internal val end = StreamEnd<T>(this, StreamEndId.FutureRead)
 
     @BrevityInternalApi
-    fun initBinding(bridge: HostBridge, stream: StreamBinding<T>) {
+    fun initBinding(bridge: HostBridge, binding: StreamBinding<T>) {
+      val sender = future.sender
+      val receiver = this
+
+      if (!sender.hasRep && !receiver.hasRep) {
+        sender.rep = bridge.putImportedResource(sender)
+        sender.hasRep = true
+
+        receiver.rep = bridge.putImportedResource(receiver)
+        receiver.hasRep = true
+      }
+
+      sender.end.binding = binding
+      sender.end.bridge = bridge
+      receiver.end.binding = binding
+      receiver.end.bridge = bridge
+    }
+
+    actual suspend fun await(): T {
+      val result = mutableListOf<T>()
+
+      end.hostTransfer(
+        data = StreamEnd.ListSink(result),
+        count = 1,
+      )
+
+      return result.single()
     }
 
     @BrevityInternalApi
     fun read(address: Int): Int {
-      TODO()
+      return end.guestTransfer(
+        address = address,
+        count = 1,
+      )
     }
 
     @BrevityInternalApi
     fun cancel(): Int {
-      TODO()
+      return end.cancel().value.toInt()
+    }
+
+    actual override fun close() {
+      end.close()
+      super.close()
     }
   }
 }
-
