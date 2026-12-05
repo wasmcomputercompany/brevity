@@ -57,17 +57,27 @@ internal class StreamEnd<T>(
         writeResult = task.awaitStreamProgress(StreamEndId.StreamWrite, binding, resource.rep)
       }
 
-      when (writeResult.copyResult) {
-        CopyResult.Completed -> {}
+      return when (writeResult.copyResult) {
+        CopyResult.Completed -> {
+          when (streamEndId) {
+            StreamEndId.StreamWrite -> writeResult.progress
+            StreamEndId.FutureWrite -> 1
+          }
+        }
+
         CopyResult.Cancelled -> {
           // TODO: this leaks elements writeResult.progress until count.
           throw CancellationException()
         }
 
-        CopyResult.Dropped -> peerClosed = true
+        CopyResult.Dropped -> {
+          peerClosed = true
+          when (streamEndId) {
+            StreamEndId.StreamWrite -> writeResult.progress
+            StreamEndId.FutureWrite -> 0
+          }
+        }
       }
-
-      return writeResult.progress
     }
   }
 
@@ -97,18 +107,32 @@ internal class StreamEnd<T>(
         readResult = task.awaitStreamProgress(StreamEndId.StreamRead, binding, resource.rep)
       }
 
-      when (readResult.copyResult) {
-        CopyResult.Completed -> {}
+      val elementCount = when (readResult.copyResult) {
+        CopyResult.Completed -> {
+          when (streamEndId) {
+            StreamEndId.StreamRead -> readResult.progress
+            else -> 1
+          }
+        }
+
         CopyResult.Cancelled -> {
           // TODO: this leaks elements 0 until readResult.progress.
           throw CancellationException()
         }
 
-        CopyResult.Dropped -> peerClosed = true
+        CopyResult.Dropped -> {
+          peerClosed = true
+          when (streamEndId) {
+            StreamEndId.StreamRead -> readResult.progress
+            else -> 0
+          }
+        }
       }
 
-      val elementCount = readResult.progress
-      loader.load(binding, address, elementCount)
+      if (elementCount > 0) {
+        loader.load(binding, address, elementCount)
+      }
+
       return elementCount
     }
   }

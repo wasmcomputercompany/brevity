@@ -66,7 +66,7 @@ actual class Future<T> actual constructor() {
         count = 1,
         loader = loader,
       )
-      check(count == 1)
+      check(count == 1) { "closed by sender" }
       return loader.value as T
     }
 
