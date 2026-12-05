@@ -3,12 +3,12 @@ package dev.wasmo.brevity.integration
 import dev.wasmo.brevity.Stream
 import dev.wasmo.brevity.receiveUnits
 import dev.wasmo.brevity.sendUnits
-import wit.wasmo.testing.UnitStreams.UnitReceiverTester
-import wit.wasmo.testing.UnitStreams.UnitSenderTester
+import wit.wasmo.testing.UnitStreamReceiver
+import wit.wasmo.testing.UnitStreamSender
 
-internal class RealUnitSenderTester(
+internal class UnitStreamSenderTester(
   private val sender: Stream.Sender<Unit>,
-) : UnitSenderTester() {
+) : UnitStreamSender() {
   override suspend fun sendSome(count: Int, fast: Boolean): Int {
     return when {
       fast -> sender.sendUnits(count)
@@ -17,9 +17,9 @@ internal class RealUnitSenderTester(
   }
 }
 
-internal class RealUnitReceiverTester(
+internal class UnitStreamReceiverTester(
   private val receiver: Stream.Receiver<Unit>,
-) : UnitReceiverTester() {
+) : UnitStreamReceiver() {
   override suspend fun receive(count: Int, fast: Boolean): Int {
     return when {
       fast -> receiver.receiveUnits(count)

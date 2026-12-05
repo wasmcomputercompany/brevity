@@ -4,14 +4,13 @@ import app.cash.burst.Burst
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import dev.wasmo.brevity.Stream
-import dev.wasmo.brevity.integration.StreamsTest.Orientation
 import kotlin.test.Test
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import okio.ByteString.Companion.encodeUtf8
+import wit.wasmo.testing.U8StreamReceiver
+import wit.wasmo.testing.U8StreamSender
 import wit.wasmo.testing.U8Streams
-import wit.wasmo.testing.U8Streams.U8ReceiverTester
-import wit.wasmo.testing.U8Streams.U8SenderTester
 
 /** ByteArray streams are a special case because we have special functions for them. */
 @Burst
@@ -124,21 +123,21 @@ class ByteArrayStreamsTest(
   }
 
 
-  private fun U8Streams.create(): Pair<U8SenderTester, U8ReceiverTester> {
+  private fun U8Streams.create(): Pair<U8StreamSender, U8StreamReceiver> {
     return when (orientation) {
       Orientation.HostToGuest -> {
         val (sender, receiver) = Stream<UByte>()
-        RealU8SenderTester(sender) to createHostGuest(receiver)
+        U8StreamSenderTester(sender) to createHostGuest(receiver)
       }
 
       Orientation.GuestToHost -> {
         val [sender, receiver] = createGuestHost()
-        sender to RealU8ReceiverTester(receiver)
+        sender to U8StreamReceiverTester(receiver)
       }
 
       Orientation.HostToHost -> {
         val [sender, receiver] = Stream<UByte>()
-        RealU8SenderTester(sender) to RealU8ReceiverTester(receiver)
+        U8StreamSenderTester(sender) to U8StreamReceiverTester(receiver)
       }
     }
   }

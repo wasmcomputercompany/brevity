@@ -13,7 +13,7 @@ actual class Future<T> actual constructor() {
   actual operator fun component2(): Receiver<T> = receiver
 
   actual class Sender<T> : Resource {
-    internal actual constructor(future: Future<T>)
+    internal constructor(future: Future<T>)
 
     actual suspend fun complete(value: T) {
       TODO()
@@ -21,7 +21,7 @@ actual class Future<T> actual constructor() {
   }
 
   actual class Receiver<T> : Resource {
-    internal actual constructor(future: Future<T>)
+    internal constructor(future: Future<T>)
 
     @BrevityInternalApi
     fun initBinding(streamBinding: StreamBinding<T>) {

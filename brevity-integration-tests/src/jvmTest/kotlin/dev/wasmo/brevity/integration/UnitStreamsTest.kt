@@ -4,13 +4,12 @@ import app.cash.burst.Burst
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import dev.wasmo.brevity.Stream
-import dev.wasmo.brevity.integration.StreamsTest.Orientation
 import kotlin.test.Test
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import wit.wasmo.testing.UnitStreamReceiver
+import wit.wasmo.testing.UnitStreamSender
 import wit.wasmo.testing.UnitStreams
-import wit.wasmo.testing.UnitStreams.UnitReceiverTester
-import wit.wasmo.testing.UnitStreams.UnitSenderTester
 
 /**
  * Unit streams are a special case because they don't require values to be encoded, just counts.
@@ -154,21 +153,21 @@ class UnitStreamsTest(
     sender.close()
   }
 
-  private fun UnitStreams.create(): Pair<UnitSenderTester, UnitReceiverTester> {
+  private fun UnitStreams.create(): Pair<UnitStreamSender, UnitStreamReceiver> {
     return when (orientation) {
       Orientation.HostToGuest -> {
         val (sender, receiver) = Stream<Unit>()
-        RealUnitSenderTester(sender) to createHostGuest(receiver)
+        UnitStreamSenderTester(sender) to createHostGuest(receiver)
       }
 
       Orientation.GuestToHost -> {
         val [sender, receiver] = createGuestHost()
-        sender to RealUnitReceiverTester(receiver)
+        sender to UnitStreamReceiverTester(receiver)
       }
 
       Orientation.HostToHost -> {
         val (sender, receiver) = Stream<Unit>()
-        RealUnitSenderTester(sender) to RealUnitReceiverTester(receiver)
+        UnitStreamSenderTester(sender) to UnitStreamReceiverTester(receiver)
       }
     }
   }

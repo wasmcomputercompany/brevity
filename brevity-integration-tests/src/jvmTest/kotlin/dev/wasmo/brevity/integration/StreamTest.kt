@@ -11,15 +11,11 @@ import dev.wasmo.brevity.Stream
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import wit.wasmo.testing.StreamReceiver
+import wit.wasmo.testing.StreamSender
 import wit.wasmo.testing.Streams
 
 /**
@@ -28,7 +24,7 @@ import wit.wasmo.testing.Streams
  *   permanently torn down. These tests make these failures look recoverable; they are not.
  */
 @Burst
-class StreamsTest(
+class StreamTest(
   private val orientation: Orientation,
 ) {
   @Test
@@ -547,43 +543,22 @@ class StreamsTest(
     sender.closeSender()
   }
 
-  @OptIn(ExperimentalCoroutinesApi::class)
-  private suspend fun TestScope.delayUntil(time: Duration) {
-    delay(time - testScheduler.currentTime.milliseconds)
-  }
-
-  private suspend fun awaitAll(vararg deferreds: Deferred<*>) {
-    for (deferred in deferreds) {
-      deferred.await()
-    }
-  }
-
-  private fun Streams.create(): Pair<Streams.SenderTester, Streams.ReceiverTester> {
+  private fun Streams.create(): Pair<StreamSender, StreamReceiver> {
     return when (orientation) {
       Orientation.HostToGuest -> {
         val (sender, receiver) = Stream<String>()
-        RealSenderTester(sender) to createHostGuest(receiver)
+        StreamSenderTester(sender) to createHostGuest(receiver)
       }
 
       Orientation.GuestToHost -> {
         val [sender, receiver] = createGuestHost()
-        sender to RealReceiverTester(receiver)
+        sender to StreamReceiverTester(receiver)
       }
 
       Orientation.HostToHost -> {
         val (sender, receiver) = Stream<String>()
-        RealSenderTester(sender) to RealReceiverTester(receiver)
+        StreamSenderTester(sender) to StreamReceiverTester(receiver)
       }
     }
-  }
-
-  /**
-   * Note that we don't yet attempt to support guest-to-guest, because our implementation
-   * strategy requires the host always holds all state.
-   */
-  enum class Orientation {
-    HostToGuest,
-    GuestToHost,
-    HostToHost,
   }
 }
