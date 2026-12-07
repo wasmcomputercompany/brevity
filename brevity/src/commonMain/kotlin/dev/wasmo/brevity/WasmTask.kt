@@ -20,7 +20,9 @@ interface WasmTask : CoroutineContext.Element {
 }
 
 /**
- * Returns the currently executing task, or null if the current coroutine context doesn't have an
- * executing task.
+ * Returns the currently executing task.
+ *
+ * @throws IllegalStateException if the current coroutine context doesn't have an executing task.
  */
-suspend fun currentTask(): WasmTask? = currentCoroutineContext()[WasmTask.Key]
+suspend fun currentTask(): WasmTask = currentCoroutineContext()[WasmTask.Key]
+  ?: error("this coroutine isn't running in a WasmTask")
