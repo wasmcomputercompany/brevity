@@ -142,7 +142,7 @@ internal class StreamEnd<T>(
         StreamEndId.StreamRead, StreamEndId.StreamWrite -> PackedCopyResult(
           copyResult = when {
             other.closed -> CopyResult.Dropped
-            state == State.ResumedCancel -> CopyResult.Cancelled
+            state == State.ResumedCancel -> CopyResult.Canceled
             state == State.ResumedTransfer -> CopyResult.Completed
             else -> error("unexpected state")
           },
@@ -153,7 +153,7 @@ internal class StreamEnd<T>(
           copyResult = when {
             state == State.ResumedTransfer -> CopyResult.Completed
             other.closed -> CopyResult.Dropped
-            state == State.ResumedCancel -> CopyResult.Cancelled
+            state == State.ResumedCancel -> CopyResult.Canceled
             else -> error("unexpected state")
           },
         )

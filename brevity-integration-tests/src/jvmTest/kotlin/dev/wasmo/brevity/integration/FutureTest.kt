@@ -157,7 +157,6 @@ class FutureTest(
   }
 
   @Test
-  @Ignore("not implemented")
   fun `await is idempotent`() = runTest {
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.futures.create()
@@ -166,10 +165,37 @@ class FutureTest(
       async {
         delayUntil(1.seconds)
         assertThat(receiver.await()).isEqualTo("a")
-        assertThat(receiver.await()).isEqualTo("b")
+        assertThat(receiver.await()).isEqualTo("a")
       },
       async {
         delayUntil(2.seconds)
+        sender.complete("a")
+      },
+    )
+  }
+
+  @Test
+  fun `await succeeds after canceled await`() = runTest {
+    val tester = BrevityIntegrationTester()
+    val [sender, receiver] = tester.world.guest.futures.create()
+
+    awaitAll(
+      async {
+        delayUntil(1.seconds)
+        assertFailsWith<CancellationException> {
+          receiver.await()
+        }
+      },
+      async {
+        delayUntil(2.seconds)
+        receiver.cancelReceive()
+      },
+      async {
+        delayUntil(3.seconds)
+        assertThat(receiver.await()).isEqualTo("a")
+      },
+      async {
+        delayUntil(4.seconds)
         sender.complete("a")
       },
     )

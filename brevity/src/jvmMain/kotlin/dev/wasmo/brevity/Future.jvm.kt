@@ -9,6 +9,7 @@ import dev.wasmo.brevity.internal.StreamBinding
 import dev.wasmo.brevity.internal.StreamEnd
 import dev.wasmo.brevity.internal.StreamEndId
 import dev.wasmo.brevity.internal.Waitable
+import kotlin.Result
 
 actual class Future<T> actual constructor() {
   actual val sender = Sender(this)
@@ -58,6 +59,9 @@ actual class Future<T> actual constructor() {
   ) : Waitable() {
     internal val end = StreamEnd<T>(this, StreamEndId.FutureRead)
 
+    /** Memoized result, set to not-null on the first call to [await]. */
+    internal var awaitResult: Result<T>? = null
+
     @BrevityInternalApi
     fun initBinding(bridge: HostBridge, binding: StreamBinding<T>) {
       val sender = future.sender
@@ -78,14 +82,22 @@ actual class Future<T> actual constructor() {
     }
 
     actual suspend fun await(): T {
-      val result = mutableListOf<T>()
+      // Note that we use `run {}` instead of `runCatching` because we don't want to cache
+      // exceptions. In particular, we don't want to cache CancellationExceptions.
+      val awaitResult = this.awaitResult ?: run {
+        val list = mutableListOf<T>()
 
-      end.hostTransfer(
-        data = StreamEnd.ListSink(result),
-        count = 1,
-      )
+        end.hostTransfer(
+          data = StreamEnd.ListSink(list),
+          count = 1,
+        )
 
-      return result.single()
+        Result.success(list.single())
+      }.also {
+        this.awaitResult = it
+      }
+
+      return awaitResult.getOrThrow()
     }
 
     @BrevityInternalApi

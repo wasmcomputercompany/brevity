@@ -109,7 +109,7 @@ class RootTask(
         continuation.resume(event.result)
       }
 
-      Event.TaskCancelled -> TODO()
+      Event.TaskCanceled -> TODO()
     }
 
     return runUntilIdle()

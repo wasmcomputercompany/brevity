@@ -81,7 +81,7 @@ enum class CopyResult {
   Dropped, // 1
 
   /** This end is canceled and the memory is no longer shared. */
-  Cancelled, // 2
+  Canceled, // 2
 }
 
 @BrevityInternalApi
@@ -173,7 +173,7 @@ sealed class Event(
       get() = PackedCopyResult(p2.toUInt())
   }
 
-  object TaskCancelled : Event(
+  object TaskCanceled : Event(
     code = 6,
   )
 
@@ -186,7 +186,7 @@ sealed class Event(
         3 -> Stream(StreamEndId.StreamWrite, p1, PackedCopyResult(p2.toUInt()))
         4 -> Stream(StreamEndId.FutureRead, p1, PackedCopyResult(p2.toUInt()))
         5 -> Stream(StreamEndId.FutureWrite, p1, PackedCopyResult(p2.toUInt()))
-        6 -> TaskCancelled
+        6 -> TaskCanceled
         else -> error("unexpected event code")
       }
     }

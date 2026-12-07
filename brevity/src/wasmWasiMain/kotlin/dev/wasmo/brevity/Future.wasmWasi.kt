@@ -9,6 +9,7 @@ import dev.wasmo.brevity.internal.Storer
 import dev.wasmo.brevity.internal.StreamBinding
 import dev.wasmo.brevity.internal.StreamEnd
 import dev.wasmo.brevity.internal.StreamEndId
+import kotlin.Result
 import kotlinx.coroutines.CompletableDeferred
 
 actual class Future<T> actual constructor() {
@@ -55,19 +56,30 @@ actual class Future<T> actual constructor() {
   ) : Resource() {
     internal val end = StreamEnd<T>(deferredBinding, this, StreamEndId.FutureRead)
 
+    /** Memoized result, set to not-null on the first call to [await]. */
+    internal var awaitResult: Result<T>? = null
+
     @BrevityInternalApi
     fun initBinding(streamBinding: StreamBinding<T>) {
       future.initBinding(streamBinding)
     }
 
     actual suspend fun await(): T {
-      val loader = Loader.ValueLoader<T>()
-      val count = end.read(
-        count = 1,
-        loader = loader,
-      )
-      check(count == 1) { "closed by sender" }
-      return loader.value as T
+      // Note that we use `run {}` instead of `runCatching` because we don't want to cache
+      // exceptions. In particular, we don't want to cache CancellationExceptions.
+      val awaitResult = this.awaitResult ?: run {
+        val loader = Loader.ValueLoader<T>()
+        val count = end.read(
+          count = 1,
+          loader = loader,
+        )
+        check(count == 1) { "closed by sender" }
+        Result.success(loader.value as T)
+      }.also {
+        this.awaitResult = it
+      }
+
+      return awaitResult.getOrThrow()
     }
 
     actual override fun close() {
