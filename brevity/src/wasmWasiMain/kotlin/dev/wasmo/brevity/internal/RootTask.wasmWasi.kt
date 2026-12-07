@@ -76,9 +76,9 @@ class RootTask(
 
       // If the enclosing job is canceled while awaiting progress, cancel the transfer.
       continuation.invokeOnCancellation {
-        val cancelResultInt = when (streamEndId) {
-          StreamEndId.FutureRead, StreamEndId.StreamRead -> binding.cancelRead(streamIndex)
-          StreamEndId.FutureWrite, StreamEndId.StreamWrite -> binding.cancelWrite(streamIndex)
+        val cancelResultInt = when {
+          streamEndId.isRead -> binding.cancelRead(streamIndex)
+          else -> binding.cancelWrite(streamIndex)
         }
         val cancelResult = PackedCopyResult(cancelResultInt.toUInt())
 

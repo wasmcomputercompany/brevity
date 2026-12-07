@@ -131,6 +131,11 @@ enum class StreamEndId {
   StreamWrite,
   FutureRead,
   FutureWrite,
+  ;
+  val isRead: Boolean
+    get() = this == StreamRead || this == FutureRead
+  val isFuture: Boolean
+    get() = this == FutureRead || this == FutureWrite
 }
 
 @BrevityInternalApi

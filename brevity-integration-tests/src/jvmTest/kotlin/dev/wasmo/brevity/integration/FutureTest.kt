@@ -5,7 +5,6 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import dev.wasmo.brevity.Future
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
@@ -54,7 +53,6 @@ class FutureTest(
   }
 
   @Test
-  @Ignore("not implemented")
   fun `close sender without sending traps`() = runTest {
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.futures.create()
@@ -141,17 +139,21 @@ class FutureTest(
   }
 
   @Test
-  @Ignore("not implemented")
   fun `second call to complete throws`() = runTest {
     val tester = BrevityIntegrationTester()
     val [sender, receiver] = tester.world.guest.futures.create()
 
     awaitAll(
       async {
+        delayUntil(1.seconds)
         sender.complete("a")
         assertFailsWith<IllegalStateException> {
           sender.complete("b")
         }
+      },
+      async {
+        delayUntil(2.seconds)
+        assertThat(receiver.await()).isEqualTo("a")
       },
     )
   }
@@ -265,13 +267,15 @@ class FutureTest(
     awaitAll(
       async {
         delayUntil(1.seconds)
+        assertThat(receiver.await()).isEqualTo("a")
         receiver.closeReceiver()
       },
       async {
         delayUntil(2.seconds)
+        sender.complete("a")
         sender.closeSender()
         assertFailsWith<IllegalStateException> {
-          sender.complete("a")
+          sender.complete("b")
         }
       },
     )
