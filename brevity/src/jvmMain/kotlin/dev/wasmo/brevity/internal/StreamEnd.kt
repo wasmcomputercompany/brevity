@@ -118,10 +118,12 @@ internal class StreamEnd<T>(
       State.Transferring -> {
         this.state = newState
       }
+
       State.ResumedTransfer -> {
         this.state = newState // newState might be State.ResumedCancel.
         return
       }
+
       State.ResumedCancel -> return
     }
 
@@ -136,15 +138,26 @@ internal class StreamEnd<T>(
     }
 
     waitable.enqueueEvent {
-      val packedCopyResult = PackedCopyResult(
-        copyResult = when {
-          other.closed -> CopyResult.Dropped
-          state == State.ResumedCancel -> CopyResult.Cancelled
-          state == State.ResumedTransfer -> CopyResult.Completed
-          else -> error("unexpected state")
-        },
-        progress = pos,
-      )
+      val packedCopyResult = when (streamEndId) {
+        StreamEndId.StreamRead, StreamEndId.StreamWrite -> PackedCopyResult(
+          copyResult = when {
+            other.closed -> CopyResult.Dropped
+            state == State.ResumedCancel -> CopyResult.Cancelled
+            state == State.ResumedTransfer -> CopyResult.Completed
+            else -> error("unexpected state")
+          },
+          progress = pos,
+        )
+
+        StreamEndId.FutureRead, StreamEndId.FutureWrite -> PackedCopyResult(
+          copyResult = when {
+            state == State.ResumedTransfer -> CopyResult.Completed
+            other.closed -> CopyResult.Dropped
+            state == State.ResumedCancel -> CopyResult.Cancelled
+            else -> error("unexpected state")
+          },
+        )
+      }
 
       // Become idle again.
       this.pos = -1
