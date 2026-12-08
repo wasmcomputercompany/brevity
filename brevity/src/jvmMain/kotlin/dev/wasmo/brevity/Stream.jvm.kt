@@ -28,7 +28,7 @@ actual class Stream<T> actual constructor() {
     internal val end = StreamEnd<T>(this, StreamEndId.StreamWrite)
 
     actual val receiverClosed: Boolean
-      get() = stream.receiver.end.closed
+      get() = stream.receiver.end.state == StreamEnd.State.Closed
 
     actual suspend fun awaitReceive() {
       end.hostTransfer(
@@ -70,7 +70,7 @@ actual class Stream<T> actual constructor() {
     internal val end = StreamEnd<T>(this, StreamEndId.StreamRead)
 
     actual val senderClosed: Boolean
-      get() = stream.sender.end.closed
+      get() = stream.sender.end.state == StreamEnd.State.Closed
 
     @BrevityInternalApi
     fun initBinding(bridge: HostBridge, binding: StreamBinding<T>) {

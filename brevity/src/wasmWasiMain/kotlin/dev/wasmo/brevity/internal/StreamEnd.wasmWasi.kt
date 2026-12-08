@@ -45,23 +45,22 @@ internal class StreamEnd<T>(
       val address = memoryAllocator.allocate(count * byteCount)
       storer.store(binding, memoryAllocator, address)
 
-      val writeResultInt = when (streamEndId) {
-        StreamEndId.StreamWrite -> binding.write(resource.rep, address.address.toInt(), count)
-        StreamEndId.FutureWrite -> binding.write(resource.rep, address.address.toInt())
-        else -> error("unexpected call")
+      val writeResultInt = when {
+        streamEndId.isFuture -> binding.write(resource.rep, address.address.toInt())
+        else -> binding.write(resource.rep, address.address.toInt(), count)
       }
       var writeResult = PackedCopyResult(writeResultInt.toUInt())
 
       if (writeResult == PackedCopyResult.Blocked) {
         val task = currentTask() as RootTask
-        writeResult = task.awaitStreamProgress(StreamEndId.StreamWrite, binding, resource.rep)
+        writeResult = task.awaitStreamProgress(streamEndId, binding, resource.rep)
       }
 
       return when (writeResult.copyResult) {
         CopyResult.Completed -> {
-          when (streamEndId) {
-            StreamEndId.StreamWrite -> writeResult.progress
-            StreamEndId.FutureWrite -> 1
+          when {
+            streamEndId.isFuture -> 1
+            else -> writeResult.progress
           }
         }
 
@@ -72,9 +71,9 @@ internal class StreamEnd<T>(
 
         CopyResult.Dropped -> {
           peerClosed = true
-          when (streamEndId) {
-            StreamEndId.StreamWrite -> writeResult.progress
-            StreamEndId.FutureWrite -> 0
+          when {
+            streamEndId.isFuture -> 0
+            else -> writeResult.progress
           }
         }
       }
@@ -95,23 +94,22 @@ internal class StreamEnd<T>(
     withScopedMemoryAllocator { memoryAllocator ->
       val address = memoryAllocator.allocate(count * byteCount)
 
-      val readResultInt = when (streamEndId) {
-        StreamEndId.StreamRead -> binding.read(resource.rep, address.address.toInt(), count)
-        StreamEndId.FutureRead -> binding.read(resource.rep, address.address.toInt())
-        else -> error("unexpected call")
+      val readResultInt = when {
+        streamEndId.isFuture -> binding.read(resource.rep, address.address.toInt())
+        else -> binding.read(resource.rep, address.address.toInt(), count)
       }
       var readResult = PackedCopyResult(readResultInt.toUInt())
 
       if (readResult == PackedCopyResult.Blocked) {
         val task = currentTask() as RootTask
-        readResult = task.awaitStreamProgress(StreamEndId.StreamRead, binding, resource.rep)
+        readResult = task.awaitStreamProgress(streamEndId, binding, resource.rep)
       }
 
       val elementCount = when (readResult.copyResult) {
         CopyResult.Completed -> {
-          when (streamEndId) {
-            StreamEndId.StreamRead -> readResult.progress
-            else -> 1
+          when {
+            streamEndId.isFuture -> 1
+            else -> readResult.progress
           }
         }
 
@@ -122,9 +120,9 @@ internal class StreamEnd<T>(
 
         CopyResult.Dropped -> {
           peerClosed = true
-          when (streamEndId) {
-            StreamEndId.StreamRead -> readResult.progress
-            else -> 0
+          when {
+            streamEndId.isFuture -> 0
+            else -> readResult.progress
           }
         }
       }
@@ -145,9 +143,9 @@ internal class StreamEnd<T>(
       invokeOnCompletion {
         if (getCompletionExceptionOrNull() != null) return@invokeOnCompletion
 
-        when (streamEndId) {
-          StreamEndId.FutureRead, StreamEndId.StreamRead -> getCompleted().dropRead(resource.rep)
-          StreamEndId.FutureWrite, StreamEndId.StreamWrite -> getCompleted().dropWrite(resource.rep)
+        when {
+          streamEndId.isRead -> getCompleted().dropRead(resource.rep)
+          else -> getCompleted().dropWrite(resource.rep)
         }
       }
     }

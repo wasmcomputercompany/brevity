@@ -17,44 +17,47 @@ internal class StreamEnd<T>(
   /** A continuation to unblock after accessing the deque. */
   private var continuation: CancellableContinuation<Unit>? = null
 
+  var state = State.Idle
+    private set
+
   /** -1 if there's no transfer in progress. */
   private var pos = -1
   private var limit = -1
-  private var state = State.Idle
 
   /** The current batch of data. */
   private var data: Data<T>? = null
 
   private val sender: StreamEnd<T>
-    get() = when (streamEndId) {
-      StreamEndId.StreamRead, StreamEndId.FutureRead -> other
-      StreamEndId.StreamWrite, StreamEndId.FutureWrite -> this
+    get() = when {
+      streamEndId.isRead -> other
+      else -> this
     }
 
   private val receiver: StreamEnd<T>
-    get() = when (streamEndId) {
-      StreamEndId.StreamRead, StreamEndId.FutureRead -> this
-      StreamEndId.StreamWrite, StreamEndId.FutureWrite -> other
+    get() = when {
+      streamEndId.isRead -> this
+      else -> other
     }
-
-  var closed = false
-    private set
 
   suspend fun hostTransfer(
     data: Data<T>,
     count: Int,
     rendezvous: Boolean = false,
   ): Int {
-    check(!closed) { "closed" }
-    if (pos != -1) throw ConcurrentModificationException()
+    when (state) {
+      State.Idle -> {}
+      State.FutureDone -> throw IllegalStateException("already complete")
+      State.Closed -> throw IllegalStateException("closed")
+      else -> throw ConcurrentModificationException()
+    }
 
-    if (other.closed) return 0
+    if (other.state == State.Closed) return 0
     if (count == 0 && !rendezvous) return 0
 
-    this.data = data
+    this.state = State.Transferring
     this.pos = 0
     this.limit = count.coerceAtMost(PackedCopyResult.MAX_PROGRESS)
-    this.state = State.Transferring
+    this.data = data
 
     // If both ends are State.Transferring, transfer!
     if (other.pos != -1) {
@@ -74,10 +77,7 @@ internal class StreamEnd<T>(
       return this.pos
     } finally {
       // Transfer complete: become idle again, even if the continuation is canceled.
-      this.pos = -1
-      this.limit = -1
-      this.state = State.Idle
-      this.data = null
+      finishTransfer()
     }
   }
 
@@ -86,17 +86,21 @@ internal class StreamEnd<T>(
     count: Int,
   ): Int {
     require(address.alignTo(binding.alignment) == address)
-    check(!closed) { "closed" }
-    if (pos != -1) throw ConcurrentModificationException()
+    when (state) {
+      State.Idle -> {}
+      State.FutureDone -> throw IllegalStateException("already complete")
+      State.Closed -> throw IllegalStateException("closed")
+      else -> throw ConcurrentModificationException()
+    }
 
-    if (other.closed) {
+    if (other.state == State.Closed) {
       return PackedCopyResult(CopyResult.Dropped).value.toInt()
     }
 
-    this.data = GuestMemory(address)
+    this.state = State.Transferring
     this.pos = 0
     this.limit = count.coerceAtMost(PackedCopyResult.MAX_PROGRESS)
-    this.state = State.Transferring
+    this.data = GuestMemory(address)
 
     // If both ends are State.Transferring, transfer!
     if (other.pos != -1) {
@@ -114,7 +118,6 @@ internal class StreamEnd<T>(
   ) {
     check(newState == State.ResumedTransfer || newState == State.ResumedCancel)
     when (this.state) {
-      State.Idle -> error("unexpected state")
       State.Transferring -> {
         this.state = newState
       }
@@ -125,6 +128,7 @@ internal class StreamEnd<T>(
       }
 
       State.ResumedCancel -> return
+      else -> error("unexpected state")
     }
 
     if (data !is StreamEnd.GuestMemory) {
@@ -138,33 +142,28 @@ internal class StreamEnd<T>(
     }
 
     waitable.enqueueEvent {
-      val packedCopyResult = when (streamEndId) {
-        StreamEndId.StreamRead, StreamEndId.StreamWrite -> PackedCopyResult(
+      val packedCopyResult = when {
+        streamEndId.isFuture -> PackedCopyResult(
           copyResult = when {
-            other.closed -> CopyResult.Dropped
+            state == State.ResumedTransfer -> CopyResult.Completed
+            other.state == State.Closed -> CopyResult.Dropped
+            state == State.ResumedCancel -> CopyResult.Canceled
+            else -> error("unexpected state")
+          },
+        )
+
+        else -> PackedCopyResult(
+          copyResult = when {
+            other.state == State.Closed -> CopyResult.Dropped
             state == State.ResumedCancel -> CopyResult.Canceled
             state == State.ResumedTransfer -> CopyResult.Completed
             else -> error("unexpected state")
           },
           progress = pos,
         )
-
-        StreamEndId.FutureRead, StreamEndId.FutureWrite -> PackedCopyResult(
-          copyResult = when {
-            state == State.ResumedTransfer -> CopyResult.Completed
-            other.closed -> CopyResult.Dropped
-            state == State.ResumedCancel -> CopyResult.Canceled
-            else -> error("unexpected state")
-          },
-        )
       }
 
-      // Become idle again.
-      this.pos = -1
-      this.limit = -1
-      this.state = State.Idle
-      this.data = null
-
+      finishTransfer()
       Event.Stream(streamEndId, waitable.rep, packedCopyResult)
     }
   }
@@ -182,10 +181,28 @@ internal class StreamEnd<T>(
     }
   }
 
-  fun close() {
-    if (pos != -1) throw ConcurrentModificationException()
-    this.closed = true
+  private fun finishTransfer() {
+    this.state = when {
+      this.pos == 1 && streamEndId.isFuture -> State.FutureDone
+      else -> State.Idle
+    }
+    this.pos = -1
+    this.limit = -1
+    this.data = null
+  }
 
+  fun close() {
+    when (this.state) {
+      State.Idle -> {
+        if (streamEndId == StreamEndId.FutureWrite) {
+          check(other.state == State.Closed) { "close() without complete()" }
+        }
+      }
+      State.FutureDone -> {}
+      State.Closed -> return
+      else -> throw ConcurrentModificationException()
+    }
+    this.state = State.Closed
     if (other.state == State.Transferring) {
       other.resume()
     }
@@ -443,5 +460,11 @@ internal class StreamEnd<T>(
 
     /** The current transfer was canceled. */
     ResumedCancel,
+
+    /** No transfer in progress, and the single element was transferred. */
+    FutureDone,
+
+    /** This end has been dropped. */
+    Closed,
   }
 }
