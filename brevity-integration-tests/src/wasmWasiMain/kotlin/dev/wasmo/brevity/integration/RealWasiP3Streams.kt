@@ -15,7 +15,7 @@ class RealWasiP3Streams(
   override suspend fun printSequence(startIndex: Int, endIndex: Int) {
     val [sender, receiver] = Stream<UByte>()
 
-    currentTask()!!.scope.launch {
+    currentTask().scope.launch {
       StreamSink(sender).use { streamSink ->
         val buffer = Buffer()
         for (i in startIndex until endIndex) {
