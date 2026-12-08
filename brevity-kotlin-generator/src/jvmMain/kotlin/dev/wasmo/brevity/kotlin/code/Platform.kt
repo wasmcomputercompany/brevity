@@ -42,11 +42,11 @@ interface Platform {
   /** Convert a pointer to an I32. */
   fun lowerAddress(address: CodeBlock): CodeBlock
 
-  /** Returns an expression to get an instance of [parent]. */
-  fun getParent(parent: AbiWorld): KtExpression
+  /** Returns an expression to get an instance of [world]. */
+  fun getParent(world: AbiWorld): KtExpression
 
-  /** Returns an expression to get an instance of [parent]. */
-  fun getParent(parent: AbiInterface): KtExpression
+  /** Returns an expression to get an instance of [service] in [world]. */
+  fun getParent(world: AbiWorld, service: AbiInterface): KtExpression
 
   /** Frees any memory no longer necessary after lifting parameters. */
   context(codeBuilder: CodeBuilder)

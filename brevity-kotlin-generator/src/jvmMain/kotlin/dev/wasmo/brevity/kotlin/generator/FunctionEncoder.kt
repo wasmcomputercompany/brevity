@@ -188,7 +188,7 @@ class FunctionEncoder(
   ): KtExpression {
     val receiverValue = when (service) {
       is AbiWorld -> codeBuilder.platform.getParent(service)
-      is AbiInterface -> codeBuilder.platform.getParent(service)
+      is AbiInterface -> codeBuilder.platform.getParent(encoderFunctionCollector.world, service)
       is AbiResource -> {
         val (spec, value) = iterator.next()
         check(spec is AbiFunction.FlatParameter.ResourceRep)

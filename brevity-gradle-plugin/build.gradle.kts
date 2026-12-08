@@ -39,6 +39,7 @@ val copyKotlinTemplates = tasks.register<Copy>("copyKotlinTemplates") {
   from("src/main/kotlinTemplates")
   into(layout.buildDirectory.dir("kotlinTemplates"))
   filteringCharset = Charsets.UTF_8.toString()
+  inputs.property("BREVITY_VERSION", project.version.toString())
   expand("BREVITY_VERSION" to project.version.toString())
 }
 sourceSets {
