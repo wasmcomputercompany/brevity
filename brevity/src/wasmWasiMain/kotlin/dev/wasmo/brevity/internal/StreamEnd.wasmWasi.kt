@@ -65,7 +65,7 @@ internal class StreamEnd<T>(
           }
         }
 
-        CopyResult.Cancelled -> {
+        CopyResult.Canceled -> {
           // TODO: this leaks elements writeResult.progress until count.
           throw CancellationException()
         }
@@ -115,7 +115,7 @@ internal class StreamEnd<T>(
           }
         }
 
-        CopyResult.Cancelled -> {
+        CopyResult.Canceled -> {
           // TODO: this leaks elements 0 until readResult.progress.
           throw CancellationException()
         }
