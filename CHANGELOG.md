@@ -1,6 +1,20 @@
 Change Log
 ==========
 
+## Version 0.7.0
+
+_2026-12-08_
+
+ * New: `currentTask()` returns the coroutine context’s task, necessary to launch new
+   coroutines.
+ * New: `Future` and `Stream` class implementations. Our stream implementation has fast
+   paths for byte arrays and unit values.
+ * Breaking: Rename artifact repository tasks to `wkgGet`, `wkgFetch`, and `wkgPublish`.
+ * Fix: Don't crash when multiple variants use incompatible flattened types.
+ * Upgrade: [Kotlin 2.5.0].
+ * Upgrade: [Rust 1.100.1].
+
+
 ## Version 0.6.0
 
 _2026-11-01_
@@ -69,3 +83,5 @@ Initial release.
 
 
 [wkg]: https://github.com/bytecodealliance/wasm-pkg-tools
+[Rust 1.100.1]: https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/
+[Kotlin 2.5.0]: https://github.com/JetBrains/kotlin/releases/tag/v2.5.0
