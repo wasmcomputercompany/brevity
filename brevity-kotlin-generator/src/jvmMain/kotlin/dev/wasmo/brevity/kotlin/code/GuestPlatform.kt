@@ -55,20 +55,30 @@ object GuestPlatform : Platform {
   override fun lowerAddress(address: CodeBlock) =
     CodeBlock.of("%L.address.toInt()", address)
 
-  override fun getParent(parent: AbiWorld): KtExpression {
+  override fun getParent(world: AbiWorld): KtExpression {
     return CodeBlockExpression(
-      type = parent.apiClassName,
+      type = world.apiClassName,
       nameHint = "guest",
-      code = CodeBlock.of("%N_", "guest"),
+      code = CodeBlock.of(
+        "%M",
+        MemberName(world.apiClassName.packageName, "guest_")
+      ),
       immediate = true,
     )
   }
 
-  override fun getParent(parent: AbiInterface): KtExpression {
+  override fun getParent(
+    world: AbiWorld,
+    service: AbiInterface,
+  ): KtExpression {
     return CodeBlockExpression(
-      type = parent.apiClassName,
-      nameHint = parent.instanceName,
-      code = CodeBlock.of("%N_.%N", "guest", parent.instanceName),
+      type = service.apiClassName,
+      nameHint = service.instanceName,
+      code = CodeBlock.of(
+        "%M.%N",
+        MemberName(world.apiClassName.packageName, "guest_"),
+        service.instanceName,
+      ),
       immediate = true,
     )
   }
