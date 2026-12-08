@@ -110,6 +110,8 @@ class KotlinMapper(
         get(name.value),
       )
 
+      // TODO: Known gap: option<option<T>> and option<T> both map to T? so there is not way to
+      //  express some(none). We could fix this by introducing a type for the nested case.
       is TypeName.Option -> get(name.type).copy(nullable = true)
       is TypeName.Result -> Symbols.Brevity.Result.parameterizedBy(
         name.ok?.let { get(it) } ?: STAR,
