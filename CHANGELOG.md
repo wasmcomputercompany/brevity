@@ -1,6 +1,14 @@
 Change Log
 ==========
 
+## Version 0.7.1
+
+_2026-12-08_
+
+ * Fix: fully-qualify the world name in generated code. We saw interfaces yielded invalid code when
+   they were in a different package from their enclosing world.
+
+
 ## Version 0.7.0
 
 _2026-12-08_
