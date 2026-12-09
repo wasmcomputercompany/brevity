@@ -159,7 +159,10 @@ expect class Stream<T> {
      *
      * @throws IllegalStateException if this [Receiver] is closed.
      */
-    suspend fun receive(count: Int = 1): List<T>
+    suspend fun receive(
+      count: Int = 1,
+      sink: MutableList<T> = mutableListOf(),
+    ): List<T>
 
     /**
      * Drops this stream.
@@ -196,6 +199,20 @@ suspend fun <T> Stream.Sender<T>.send(values: List<T>): Int {
   return pos
 }
 
+/** Returns a list with all data, suspending as necessary until it is available. */
+suspend fun <T> Stream.Receiver<T>.receiveAll(
+  batchSize: Int = 256,
+  sink: MutableList<T> = mutableListOf(),
+): List<T> {
+  while (!senderClosed) {
+    receive(
+      count = batchSize,
+      sink = sink,
+    )
+  }
+  return sink
+}
+
 /**
  * Attempt to send a value and return true.
  *
@@ -206,7 +223,7 @@ suspend fun <T> Stream.Sender<T>.send(values: List<T>): Int {
  *
  * @throws IllegalStateException if this [Stream.Sender] is closed.
  */
-suspend fun <T> Stream.Sender<T>.send(value: T): Boolean {
+suspend fun <T> Stream.Sender<T>.trySend(value: T): Boolean {
   return sendSome(listOf(value)) == 1
 }
 

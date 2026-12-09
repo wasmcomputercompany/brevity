@@ -13,7 +13,6 @@ import dev.wasmo.brevity.ir.IrCase
 import dev.wasmo.brevity.ir.IrExternalApi
 import dev.wasmo.brevity.ir.IrField
 import dev.wasmo.brevity.ir.IrFlag
-import dev.wasmo.brevity.ir.IrFunction
 import dev.wasmo.brevity.ir.IrStream
 import dev.wasmo.brevity.kotlin.encoders.CoreType
 
@@ -30,20 +29,25 @@ val IrFlag.kotlinName: String
 
 val FunctionName.kotlinIdentifier: Identifier
   get() {
+    val resourcePrefix = when (this) {
+      is FunctionName.Static -> "${parent.type.name}-"
+      else -> ""
+    }
+    val transformSuffix = when (transform) {
+      FunctionName.Transform.AsyncExportCallback -> "-$asyncLiftCallbackSuffix"
+      FunctionName.Transform.TaskReturn -> "-$taskReturnSuffix"
+      else -> ""
+    }
     return when (this) {
       is FunctionName.Constructor -> parent.type.name
       is FunctionName.ResourceClose -> resourceCloseName
-      is FunctionName.ResourceDrop -> Identifier("${parent.type.name}-$resourceDropSuffix")
-      is FunctionName.ResourceNew -> Identifier("${parent.type.name}-$resourceNewSuffix")
+      is FunctionName.ResourceDrop -> Identifier("$resourcePrefix$resourceDropSuffix")
+      is FunctionName.ResourceNew -> Identifier("$resourcePrefix$resourceNewSuffix")
       is FunctionName.StreamNew -> Identifier("${base.name}-stream-new$id")
       is FunctionName.StreamIo -> Identifier("${base.name}-stream-${op.verb}$id")
       is FunctionName.StreamCancel -> Identifier("${base.name}-stream-cancel-${op.verb}$id")
       is FunctionName.StreamDrop -> Identifier("${base.name}-stream-drop-${op.noun}$id")
-      else -> when (transform) {
-        FunctionName.Transform.AsyncExportCallback -> Identifier("${name!!}-$asyncLiftCallbackSuffix")
-        FunctionName.Transform.TaskReturn -> Identifier("${name!!}-$taskReturnSuffix")
-        else -> name!!
-      }
+      else -> Identifier("$resourcePrefix$name$transformSuffix")
     }
   }
 
@@ -70,14 +74,6 @@ val CoreType.kotlinCoreType: KtTypeName
     CoreType.F32 -> FLOAT
     CoreType.F64 -> DOUBLE
     CoreType.Pointer -> INT
-  }
-
-/** Returns true if we've done the work to implement this. */
-val IrFunction.isSupported: Boolean
-  get() = when {
-    functionName is FunctionName.Constructor -> false
-    functionName is FunctionName.Static -> false
-    else -> true
   }
 
 fun IrStream.newFunctionName() = FunctionName.StreamNew(

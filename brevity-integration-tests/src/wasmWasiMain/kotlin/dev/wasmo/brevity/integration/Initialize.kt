@@ -53,7 +53,12 @@ val actuallyInitialize = run {
 
     override val streams: Streams = RealStreams()
 
-    override val testingTypes: Types = object : Types {}
+    override val testingTypes: Types = object : Types {
+      override fun stringMap(entries: List<Pair<String, String>>) =
+        RealStringMap(entries.toMap())
+
+      override fun stringMapEmpty() = RealStringMap(mapOf())
+    }
 
     override val u8Streams: U8Streams = RealU8Streams()
 

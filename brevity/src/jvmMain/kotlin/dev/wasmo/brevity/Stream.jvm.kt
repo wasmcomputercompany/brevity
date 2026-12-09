@@ -99,15 +99,16 @@ actual class Stream<T> actual constructor() {
       )
     }
 
-    actual suspend fun receive(count: Int): List<T> {
-      val result = mutableListOf<T>()
-
+    actual suspend fun receive(
+      count: Int,
+      sink: MutableList<T>,
+    ): List<T> {
       end.hostTransfer(
-        data = StreamEnd.ListSink(result),
+        data = StreamEnd.ListSink(sink),
         count = count,
       )
 
-      return result
+      return sink
     }
 
     @BrevityInternalApi

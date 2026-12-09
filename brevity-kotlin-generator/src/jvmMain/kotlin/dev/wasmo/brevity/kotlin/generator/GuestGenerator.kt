@@ -253,7 +253,6 @@ class GuestGenerator(
   ) = apply {
     val bridgeValue = CodeBlock.of("%T", Symbols.Brevity.GuestBridge)
     for (abiFunction in abiService.functions) {
-      if (!abiFunction.isSupported) continue
       if (abiFunction.orientation != Import) continue
       if (abiFunction.isSynthetic) continue
       addFunction(
@@ -275,7 +274,6 @@ class GuestGenerator(
     abiService: AbiService,
   ) {
     for (abiFunction in abiService.functions) {
-      if (!abiFunction.isSupported) continue
       collector += when (abiFunction.orientation) {
         Export -> wasmExport(
           encoderFunctionCollector = encoderFunctionCollector,
@@ -369,7 +367,6 @@ class GuestGenerator(
         for (abiService in abiWorld.allServices) {
           val packageName = abiService.apiClassName.packageName
           for (abiFunction in abiService.functions) {
-            if (!abiFunction.isSupported) continue
             if (abiFunction.orientation != Export) continue
             val memberName = MemberName(packageName, abiFunction.name.exportFunctionName)
             addCode("%M(", memberName)

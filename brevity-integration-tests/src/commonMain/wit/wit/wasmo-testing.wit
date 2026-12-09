@@ -59,6 +59,13 @@ interface types {
   resource unit-stream-receiver {
     receive: async func(count: s32, fast: bool) -> s32;
   }
+
+  resource string-map {
+    constructor(entries: list<tuple<string, string>>);
+    empty: static func() -> string-map;
+    get: func(name: string) -> option<string>;
+    keys: func() -> list<string>;
+  }
 }
 
 /// Perform send or receive operations on the guest, but orchestrate from the host.

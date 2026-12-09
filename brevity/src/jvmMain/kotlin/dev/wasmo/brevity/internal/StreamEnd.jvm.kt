@@ -354,7 +354,7 @@ internal class StreamEnd<T>(
   }
 
   class ListSink<T>(
-    val list: MutableList<T>,
+    private val list: MutableList<in T>,
   ) : Data<T>() {
     override fun get(pos: Int): T {
       error("cannot read a sink")
