@@ -621,7 +621,7 @@ data class TestFunction(
             |val (sender, receiver) = Stream<${type.kotlinType}>()
             |val value = $value
             |currentCoroutineContext()[WasmTask]!!.scope.launch {
-            |  sender.send(value)
+            |  sender.trySend(value)
             |}
             |return receiver
             |

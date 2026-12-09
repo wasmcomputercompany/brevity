@@ -38,7 +38,7 @@ class GuestKotlinTarget(
       |
       |import dev.wasmo.brevity.Stream
       |import dev.wasmo.brevity.WasmTask
-      |import dev.wasmo.brevity.send
+      |import dev.wasmo.brevity.trySend
       |import kotlin.time.Duration.Companion.milliseconds
       |import kotlin.wasm.unsafe.ComponentModelInternalApi
       |import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
