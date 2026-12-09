@@ -1114,6 +1114,58 @@ class BridgeEveryTypeTest {
           SampleValue(kotlin = "dev.wasmo.brevity.Result.Ok<UByte, ULong>(kotlin.UByte.MAX_VALUE)", rust = "std::result::Result::Ok(u8::MAX)"),
         ),
       ),
+      SampleType(
+        id = Identifier("result-nested"),
+        witType = "result<result<f32, s64>, f64>",
+        kotlinType = "dev.wasmo.brevity.Result<dev.wasmo.brevity.Result<Float, Long>, Double>",
+        rustType = "Result<Result<f32, i64>, f64>",
+        values = listOf(
+          SampleValue(
+            kotlin = "dev.wasmo.brevity.Result.Ok<dev.wasmo.brevity.Result<Float, Long>, Double>(dev.wasmo.brevity.Result.Ok<Float, Long>(1.5f))",
+            rust = "std::result::Result::Ok(std::result::Result::Ok(1.5))"
+          ),
+          SampleValue(
+            kotlin = "dev.wasmo.brevity.Result.Ok<dev.wasmo.brevity.Result<Float, Long>, Double>(dev.wasmo.brevity.Result.Ok<Float, Long>(kotlin.Float.MAX_VALUE))",
+            rust = "std::result::Result::Ok(std::result::Result::Ok(f32::MAX))"
+          ),
+          SampleValue(
+            kotlin = "dev.wasmo.brevity.Result.Ok<dev.wasmo.brevity.Result<Float, Long>, Double>(dev.wasmo.brevity.Result.Error<Float, Long>(kotlin.Long.MAX_VALUE))",
+            rust = "std::result::Result::Ok(std::result::Result::Err(i64::MAX))"
+          ),
+          SampleValue(
+            kotlin = "dev.wasmo.brevity.Result.Error<dev.wasmo.brevity.Result<Float, Long>, Double>(-2.5)",
+            rust = "std::result::Result::Err(-2.5)"
+          ),
+          SampleValue(
+            kotlin = "dev.wasmo.brevity.Result.Error<dev.wasmo.brevity.Result<Float, Long>, Double>(kotlin.Double.MAX_VALUE)",
+            rust = "std::result::Result::Err(f64::MAX)"
+          ),
+        ),
+      ),
+      SampleType(
+        id = Identifier("result-nested-level"),
+        witType = "result<result<s64, s64>, result<s64, s64>>",
+        kotlinType = "dev.wasmo.brevity.Result<dev.wasmo.brevity.Result<Long, Long>, dev.wasmo.brevity.Result<Long, Long>>",
+        rustType = "Result<Result<i64, i64>, Result<i64, i64>>",
+        values = listOf(
+          SampleValue(
+            kotlin = "dev.wasmo.brevity.Result.Ok<dev.wasmo.brevity.Result<Long, Long>, dev.wasmo.brevity.Result<Long, Long>>(dev.wasmo.brevity.Result.Ok<Long, Long>(100L))",
+            rust = "std::result::Result::Ok(std::result::Result::Ok(100))"
+          ),
+          SampleValue(
+            kotlin = "dev.wasmo.brevity.Result.Ok<dev.wasmo.brevity.Result<Long, Long>, dev.wasmo.brevity.Result<Long, Long>>(dev.wasmo.brevity.Result.Error<Long, Long>(100L))",
+            rust = "std::result::Result::Ok(std::result::Result::Err(100))"
+          ),
+          SampleValue(
+            kotlin = "dev.wasmo.brevity.Result.Error<dev.wasmo.brevity.Result<Long, Long>, dev.wasmo.brevity.Result<Long, Long>>(dev.wasmo.brevity.Result.Ok<Long, Long>(100L))",
+            rust = "std::result::Result::Err(std::result::Result::Ok(100))"
+          ),
+          SampleValue(
+            kotlin = "dev.wasmo.brevity.Result.Error<dev.wasmo.brevity.Result<Long, Long>, dev.wasmo.brevity.Result<Long, Long>>(dev.wasmo.brevity.Result.Error<Long, Long>(100L))",
+            rust = "std::result::Result::Err(std::result::Result::Err(100))"
+          ),
+        ),
+      ),
     ),
   )
 
