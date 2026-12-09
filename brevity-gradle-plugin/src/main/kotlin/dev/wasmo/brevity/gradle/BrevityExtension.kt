@@ -29,6 +29,12 @@ interface BrevityExtension {
    */
   val customTypeMappings: MapProperty<String, String>
 
+  /**
+   * Maps a WIT error to a Kotlin exception. The syntax is the same as [customTypeMappings], with
+   * the added |constraint that the Kotlin type is a Throwable.
+   */
+  val customExceptionMappings: MapProperty<String, String>
+
   fun publish(action: Action<in BrevityPublishExtension>)
 
   interface BrevityPublishExtension {

@@ -41,6 +41,14 @@ class GenerateKotlinCommand(
       |by an equals sign, like 'wasi:clocks/types.duration@0.3.1=kotin.time.Duration'.
       """.trimMargin(),
     )
+  val customExceptionMappings by option("--exception")
+    .associate()
+    .help(
+      """
+      |Maps a WIT error to a Kotlin exception. The syntax is the same as --type, with the added
+      |constraint that the Kotlin type is a Throwable.
+      """.trimMargin(),
+    )
 
   override fun run() = collectNoIssuesOrThrow {
     val commonMainDir = outputKotlinCommonMain.toFile()
@@ -65,6 +73,7 @@ class GenerateKotlinCommand(
         }
       },
       customTypeMappings = customTypeMappings,
+      customExceptionMappings = customExceptionMappings,
     ) ?: return@collectNoIssuesOrThrow
 
     val projectSpec = generator.generate()

@@ -122,6 +122,8 @@ internal class RealBrevityExtension(
     get() = generateKotlinTask.get().worlds
   override val customTypeMappings: MapProperty<String, String>
     get() = generateKotlinTask.get().customTypeMappings
+  override val customExceptionMappings: MapProperty<String, String>
+    get() = generateKotlinTask.get().customExceptionMappings
 
   private val publishExtension: BrevityExtension.BrevityPublishExtension by lazy {
     publishExtension()

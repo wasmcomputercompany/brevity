@@ -12,6 +12,7 @@ brevityBuild {
 
 brevity {
   worlds.add("wasmo:testing/wasmo-testing")
+  customExceptionMappings.put("wasmo:testing/types.failure", "kotlin.Exception")
 }
 
 kotlin {

@@ -1,12 +1,10 @@
 package dev.wasmo.brevity.integration
 
-import dev.wasmo.brevity.Result
 import dev.wasmo.brevity.Stream
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.supervisorScope
-import wit.wasmo.testing.Failure
 import wit.wasmo.testing.StreamReceiver
 import wit.wasmo.testing.StreamSender
 
@@ -17,24 +15,17 @@ internal class StreamSenderTester(
 
   override fun isReceiverClosed() = sender.receiverClosed
 
-  override suspend fun awaitReceiveOrFail(): Result<*, Failure> {
-    try {
-      sender.awaitReceive()
-      return Result.Ok(Unit)
-    } catch (e: Throwable) {
-      return e.toResultOrNull<Unit>() ?: throw e
-    }
+  override suspend fun awaitReceiveOrFail() {
+    sender.awaitReceive()
   }
 
-  override suspend fun sendSomeOrFail(values: List<String>): Result<Int, Failure> {
+  override suspend fun sendSomeOrFail(values: List<String>): Int {
     return supervisorScope {
       coroutineScope {
         val job = currentCoroutineContext()[Job]!!
         currentJobs += job
         try {
-          Result.Ok(sender.sendSome(values))
-        } catch (e: Throwable) {
-          e.toResultOrNull() ?: throw e
+          sender.sendSome(values)
         } finally {
           currentJobs -= job
         }
@@ -46,13 +37,8 @@ internal class StreamSenderTester(
     currentJobs.first().cancel()
   }
 
-  override fun closeOrFail(): Result<*, Failure> {
-    try {
-      sender.close()
-      return Result.Ok(Unit)
-    } catch (e: Throwable) {
-      return e.toResultOrNull<Unit>() ?: throw e
-    }
+  override fun closeOrFail() {
+    sender.close()
   }
 }
 
@@ -63,25 +49,17 @@ internal class StreamReceiverTester(
 
   override fun isSenderClosed() = receiver.senderClosed
 
-  override suspend fun awaitSendOrFail(): Result<*, Failure> {
-    try {
-      receiver.awaitSend()
-      return Result.Ok(Unit)
-    } catch (e: Throwable) {
-      return e.toResultOrNull<Unit>() ?: throw e
-    }
+  override suspend fun awaitSendOrFail() {
+    receiver.awaitSend()
   }
 
-  override suspend fun receiveOrFail(count: Int): Result<List<String>, Failure> {
+  override suspend fun receiveOrFail(count: Int): List<String> {
     return supervisorScope {
       coroutineScope {
         val job = coroutineContext[Job]!!
         currentJobs += job
         try {
-          val received = receiver.receive(count)
-          Result.Ok(received)
-        } catch (e: Throwable) {
-          e.toResultOrNull() ?: throw e
+          receiver.receive(count)
         } finally {
           currentJobs -= job
         }
@@ -93,32 +71,27 @@ internal class StreamReceiverTester(
     currentJobs.first().cancel()
   }
 
-  override fun closeOrFail(): Result<*, Failure> {
-    try {
-      receiver.close()
-      return Result.Ok(Unit)
-    } catch (e: Throwable) {
-      return e.toResultOrNull<Unit>() ?: throw e
-    }
+  override fun closeOrFail() {
+    receiver.close()
   }
 }
 
 internal suspend fun StreamReceiver.receive(count: Int): List<String> {
   return coroutineScope {
-    receiveOrFail(count).getOrThrow()
+    receiveOrFail(count)
   }
 }
 
 internal suspend fun StreamSender.sendSome(values: List<String>): Int {
   return coroutineScope {
-    sendSomeOrFail(values).getOrThrow()
+    sendSomeOrFail(values)
   }
 }
 
-internal fun StreamReceiver.closeReceiver() = closeOrFail().getOrThrow()
+internal fun StreamReceiver.closeReceiver() = closeOrFail()
 
-internal fun StreamSender.closeSender() = closeOrFail().getOrThrow()
+internal fun StreamSender.closeSender() = closeOrFail()
 
-internal suspend fun StreamReceiver.awaitSend() = awaitSendOrFail().getOrThrow()
+internal suspend fun StreamReceiver.awaitSend() = awaitSendOrFail()
 
-internal suspend fun StreamSender.awaitReceive() = awaitReceiveOrFail().getOrThrow()
+internal suspend fun StreamSender.awaitReceive() = awaitReceiveOrFail()

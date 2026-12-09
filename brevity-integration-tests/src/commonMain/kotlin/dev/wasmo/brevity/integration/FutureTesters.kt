@@ -1,12 +1,10 @@
 package dev.wasmo.brevity.integration
 
 import dev.wasmo.brevity.Future
-import dev.wasmo.brevity.Result
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.supervisorScope
-import wit.wasmo.testing.Failure
 import wit.wasmo.testing.FutureReceiver
 import wit.wasmo.testing.FutureSender
 
@@ -15,15 +13,13 @@ internal class FutureSenderTester(
 ) : FutureSender() {
   private var currentJobs = ArrayDeque<Job>()
 
-  override suspend fun sendOrFail(value_: String): Result<*, Failure> {
+  override suspend fun sendOrFail(value_: String) {
     return supervisorScope {
       coroutineScope {
         val job = currentCoroutineContext()[Job]!!
         currentJobs += job
         try {
-          Result.Ok(sender.complete(value_))
-        } catch (e: Throwable) {
-          e.toResultOrNull() ?: throw e
+          sender.complete(value_)
         } finally {
           currentJobs -= job
         }
@@ -35,13 +31,8 @@ internal class FutureSenderTester(
     currentJobs.first().cancel()
   }
 
-  override fun closeOrFail(): Result<*, Failure> {
-    try {
-      sender.close()
-      return Result.Ok(Unit)
-    } catch (e: Throwable) {
-      return e.toResultOrNull<Unit>() ?: throw e
-    }
+  override fun closeOrFail() {
+    sender.close()
   }
 }
 
@@ -50,16 +41,13 @@ internal class FutureReceiverTester(
 ) : FutureReceiver() {
   private var currentJobs = ArrayDeque<Job>()
 
-  override suspend fun receiveOrFail(): Result<String, Failure> {
+  override suspend fun receiveOrFail(): String {
     return supervisorScope {
       coroutineScope {
         val job = coroutineContext[Job]!!
         currentJobs += job
         try {
-          val received = receiver.await()
-          Result.Ok(received)
-        } catch (e: Throwable) {
-          e.toResultOrNull() ?: throw e
+          receiver.await()
         } finally {
           currentJobs -= job
         }
@@ -71,28 +59,23 @@ internal class FutureReceiverTester(
     currentJobs.first().cancel()
   }
 
-  override fun closeOrFail(): Result<*, Failure> {
-    try {
-      receiver.close()
-      return Result.Ok(Unit)
-    } catch (e: Throwable) {
-      return e.toResultOrNull<Unit>() ?: throw e
-    }
+  override fun closeOrFail() {
+    receiver.close()
   }
 }
 
 internal suspend fun FutureReceiver.await(): String {
   return coroutineScope {
-    receiveOrFail().getOrThrow()
+    receiveOrFail()
   }
 }
 
 internal suspend fun FutureSender.complete(value: String) {
   return coroutineScope {
-    sendOrFail(value).getOrThrow()
+    sendOrFail(value)
   }
 }
 
-internal fun FutureReceiver.closeReceiver() = closeOrFail().getOrThrow()
+internal fun FutureReceiver.closeReceiver() = closeOrFail()
 
-internal fun FutureSender.closeSender() = closeOrFail().getOrThrow()
+internal fun FutureSender.closeSender() = closeOrFail()

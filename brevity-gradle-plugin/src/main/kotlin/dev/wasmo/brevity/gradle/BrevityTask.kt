@@ -40,6 +40,9 @@ internal abstract class BrevityTask : DefaultTask() {
   @get:Input
   abstract val customTypeMappings: MapProperty<String, String>
 
+  @get:Input
+  abstract val customExceptionMappings: MapProperty<String, String>
+
   @get:OutputDirectory
   internal abstract val outputKotlinCommonMain: DirectoryProperty
 
@@ -81,6 +84,10 @@ internal abstract class BrevityTask : DefaultTask() {
         }
         for ((key, value) in customTypeMappings.get()) {
           add("--type")
+          add("$key=$value")
+        }
+        for ((key, value) in customExceptionMappings.get()) {
+          add("--exception")
           add("$key=$value")
         }
       }

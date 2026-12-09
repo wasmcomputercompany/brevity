@@ -27,8 +27,19 @@ import dev.wasmo.brevity.kotlin.generator.upperCamelCase
  * This accepts custom mappings to override the default behavior.
  */
 class KotlinMapper(
-  val customTypeMappings: Map<TypeName.Declared, KtTypeName> = mapOf(),
+  private val customTypeMappings: Map<TypeName.Declared, KtTypeName> = mapOf(),
+  private val customExceptionMappings: Map<TypeName.Declared, KtTypeName> = mapOf(),
 ) {
+  init {
+    val collision = customTypeMappings.keys.intersect(customExceptionMappings.keys)
+    check(collision.isEmpty()) {
+      """
+      |unexpected collision between custom types and custom exceptions:
+      |  ${collision.joinToString(separator = "\n  ")}
+      """.trimMargin()
+    }
+  }
+
   /** Returns the Kotlin type for [name], honoring any custom type mappings that exist. */
   fun get(name: TypeName.Declared): KtTypeName {
     val mapping = customTypeMappings[name]
@@ -150,7 +161,7 @@ class KotlinMapper(
   fun adapterInterfaces(): List<QualifiedSpec> {
     val result = mutableMapOf<ClassName, TypeSpec.Builder>()
 
-    for ((name, target) in customTypeMappings) {
+    for ([name, target] in customTypeMappings + customExceptionMappings) {
       val memberName = typeAdapter(name)
       val adaptersClassName = getAdaptersInterfaceName(name)
 
@@ -209,6 +220,18 @@ class KotlinMapper(
       ?: return IdentityTypeMapper(get(typeName))
     val customType = customTypeMappings[declaredTypeName]
       ?: return IdentityTypeMapper(get(typeName))
+    return RealTypeMapper(
+      adapter = typeAdapter(declaredTypeName),
+      type = customType,
+    )
+  }
+
+  /**
+   * Returns the custom mapper for the `result<success, error>` error value, or null if none is set.
+   */
+  fun exceptionMapper(typeName: TypeName): TypeMapper? {
+    val declaredTypeName = typeName as? TypeName.Declared ?: return null
+    val customType = customExceptionMappings[declaredTypeName] ?: return null
     return RealTypeMapper(
       adapter = typeAdapter(declaredTypeName),
       type = customType,

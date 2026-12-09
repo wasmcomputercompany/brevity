@@ -5,6 +5,7 @@ import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.NameAllocator
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.UNIT
 import dev.wasmo.brevity.FunctionName
 import dev.wasmo.brevity.FunctionName.StreamOp
 import dev.wasmo.brevity.Identifier
@@ -23,6 +24,7 @@ import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.encoders.Encoder
 import dev.wasmo.brevity.kotlin.encoders.EncoderFactory
 import dev.wasmo.brevity.kotlin.encoders.IntEncoder
+import dev.wasmo.brevity.kotlin.generator.TypeMapper
 import dev.wasmo.brevity.kotlin.generator.cancelFunctionName
 import dev.wasmo.brevity.kotlin.generator.dropFunctionName
 import dev.wasmo.brevity.kotlin.generator.ioFunctionName
@@ -235,9 +237,12 @@ data class AbiFunction(
       val taskReturn: AbiFunction,
     ) : Result
 
+    // TODO: split into a sealed class
     data class Value(
       val encoder: Encoder,
       val type: TypeName,
+      val errorType: TypeName? = null,
+      val exceptionTypeMapper: TypeMapper? = null,
     )
   }
 
@@ -640,13 +645,7 @@ data class AbiFunction(
       taskReturn: AbiFunction? = null,
     ): Result {
       val returnType = irFunction.returnType
-      val value = when {
-        returnType == null -> null
-        else -> Result.Value(
-          encoder = encoderFactory.get(returnType),
-          type = kotlinMapper.get(returnType),
-        )
-      }
+      val value = resultValue(returnType)
 
       if (taskReturn != null) {
         return Result.CallTaskReturn(value, taskReturn)
@@ -667,6 +666,29 @@ data class AbiFunction(
       )
     }
 
+    /** Returns the result type for [returnType], mapping types and exceptions. */
+    private fun resultValue(returnType: WitTypeName?): Result.Value? {
+      if (returnType == null) return null
+
+      val resultErrorType = (returnType as? WitTypeName.Result)?.error
+      if (resultErrorType != null) {
+        val exceptionMapper = kotlinMapper.exceptionMapper(resultErrorType)
+        if (exceptionMapper != null) {
+          return Result.Value(
+            encoder = encoderFactory.get(returnType),
+            type = returnType.ok?.let { kotlinMapper.get(it) } ?: UNIT,
+            errorType = kotlinMapper.get(resultErrorType),
+            exceptionTypeMapper = exceptionMapper,
+          )
+        }
+      }
+
+      return Result.Value(
+        encoder = encoderFactory.get(returnType),
+        type = kotlinMapper.get(returnType),
+      )
+    }
+
     private fun documentation(
       value: IrFunction,
       parameters: List<FlatParameter>,
@@ -678,7 +700,7 @@ data class AbiFunction(
           append("\n\n")
         }
 
-        for ((index, parameter) in value.parameters.withIndex()) {
+        for ([index, parameter] in value.parameters.withIndex()) {
           val parameterDocumentation = parameter.documentation ?: continue
           append("@param ${parameters[index].name} ")
           append(parameterDocumentation.content.trimIndent().replace("\n", "\n  "))
