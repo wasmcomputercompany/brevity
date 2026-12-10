@@ -1,12 +1,22 @@
 Change Log
 ==========
 
+## Version 0.8.0
+
+_2026-12-11_
+
+ * New: implement exception mapping. This new feature maps return values of type `result` to
+   exceptions. Opt-in by configuring which error types are mapped to exceptions.
+ * New: implement `static` functions and constructors on resources. Both generate declarations on
+   the resource’s enclosing interface or world.
+
+
 ## Version 0.7.1
 
 _2026-12-08_
 
- * Fix: fully-qualify the world name in generated code. We saw interfaces yielded invalid code when
-   they were in a different package from their enclosing world.
+ * Fix: fully-qualify the world name in generated code. We saw invalid code when interfaces were in
+   a different package from their enclosing world.
 
 
 ## Version 0.7.0
