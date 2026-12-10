@@ -55,7 +55,7 @@ class WitBridgeGenerator private constructor(
       irFilter: (List<IrWitPackage>) -> List<IrWitPackage> = { it },
       validations: List<Validation> = listOf(RecursionValidator()),
       customTypeMappings: Map<String, String> = mapOf(),
-      customExceptionMappings: Map<String, String> = mapOf(),
+      exceptionTypes: Set<String> = setOf(),
     ): WitBridgeGenerator? = with(issueCollector) {
 
       val packageReader = collectNoIssuesOrThrow { IoWitPackageReader(fileSystem) }
@@ -79,7 +79,7 @@ class WitBridgeGenerator private constructor(
 
       val kotlinMapper = KotlinMapper(
         customTypeMappings = declarationIndex.createTypeMappings(customTypeMappings),
-        customExceptionMappings = declarationIndex.createTypeMappings(customExceptionMappings),
+        exceptionTypes = declarationIndex.exceptionTypes(exceptionTypes),
       )
       validations.forEach { it.validate(declarationIndex) }
       val apiFunctionFactory = ApiFunctionFactory()
@@ -251,4 +251,12 @@ private fun DeclarationIndex.createTypeMappings(
       ?: error("WIT type not found: '$key'")
     typeName to ClassName.bestGuess(value)
   }
+}
+
+private fun DeclarationIndex.exceptionTypes(
+  witTypeNames: Set<String>,
+): Set<TypeName.Declared> {
+  return witTypeNames
+    .map { getDeclaredType(it) ?: error("WIT type not found: '$it'") }
+    .toSet()
 }

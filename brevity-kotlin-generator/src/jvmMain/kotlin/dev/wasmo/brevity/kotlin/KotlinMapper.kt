@@ -28,10 +28,10 @@ import dev.wasmo.brevity.kotlin.generator.upperCamelCase
  */
 class KotlinMapper(
   private val customTypeMappings: Map<TypeName.Declared, KtTypeName> = mapOf(),
-  private val customExceptionMappings: Map<TypeName.Declared, KtTypeName> = mapOf(),
+  private val exceptionTypes: Set<TypeName.Declared> = setOf(),
 ) {
   init {
-    val collision = customTypeMappings.keys.intersect(customExceptionMappings.keys)
+    val collision = customTypeMappings.keys.intersect(exceptionTypes)
     check(collision.isEmpty()) {
       """
       |unexpected collision between custom types and custom exceptions:
@@ -161,39 +161,11 @@ class KotlinMapper(
   fun adapterInterfaces(): List<QualifiedSpec> {
     val result = mutableMapOf<ClassName, TypeSpec.Builder>()
 
-    for ([name, target] in customTypeMappings + customExceptionMappings) {
-      val memberName = typeAdapter(name)
-      val adaptersClassName = getAdaptersInterfaceName(name)
-
-      val typeSpecBuilder = result.getOrPut(adaptersClassName) {
-        TypeSpec.interfaceBuilder(adaptersClassName)
-          .addModifiers(KModifier.INTERNAL)
-          .addKdoc(
-            """
-            |Declare an object named `RealAdapters` in this module's commonMain.
-            |The object will be used by generated code to convert ABI types to
-            |API types.
-            |
-            |```
-            |package ${memberName.packageName}
-            |
-            |internal object RealAdapters : Adapters {
-            |  ...
-            |}
-            |```
-            """.trimMargin(),
-          )
-      }
-
-      typeSpecBuilder.addProperty(
-        PropertySpec.builder(
-          memberName.simpleName,
-          Symbols.Brevity.WitAdapter.parameterizedBy(
-            getAbiClassName(name),
-            target,
-          ),
-        ).build(),
-      )
+    for ([witType, target] in customTypeMappings) {
+      result.putMapping(witType, target)
+    }
+    for (witType in exceptionTypes) {
+      result.putMapping(witType, Symbols.Kotlin.Exception)
     }
 
     return result.map { (className, typeSpecBuilder) ->
@@ -207,6 +179,44 @@ class KotlinMapper(
         type = typeSpecBuilder.build(),
       )
     }
+  }
+
+  private fun MutableMap<ClassName, TypeSpec.Builder>.putMapping(
+    witType: TypeName.Declared,
+    ktType: KtTypeName,
+  ) {
+    val memberName = typeAdapter(witType)
+    val adaptersClassName = getAdaptersInterfaceName(witType)
+
+    val typeSpecBuilder = getOrPut(adaptersClassName) {
+      TypeSpec.interfaceBuilder(adaptersClassName)
+        .addModifiers(KModifier.INTERNAL)
+        .addKdoc(
+          """
+          |Declare an object named `RealAdapters` in this module's commonMain.
+          |The object will be used by generated code to convert ABI types to
+          |API types.
+          |
+          |```
+          |package ${memberName.packageName}
+          |
+          |internal object RealAdapters : Adapters {
+          |  ...
+          |}
+          |```
+          """.trimMargin(),
+        )
+    }
+
+    typeSpecBuilder.addProperty(
+      PropertySpec.builder(
+        memberName.simpleName,
+        Symbols.Brevity.WitAdapter.parameterizedBy(
+          getAbiClassName(witType),
+          ktType,
+        ),
+      ).build(),
+    )
   }
 
   private fun getAdaptersInterfaceName(memberName: TypeName.Declared) =
@@ -231,10 +241,10 @@ class KotlinMapper(
    */
   fun exceptionMapper(typeName: TypeName): TypeMapper? {
     val declaredTypeName = typeName as? TypeName.Declared ?: return null
-    val customType = customExceptionMappings[declaredTypeName] ?: return null
+    if (declaredTypeName !in exceptionTypes) return null
     return RealTypeMapper(
       adapter = typeAdapter(declaredTypeName),
-      type = customType,
+      type = Symbols.Kotlin.Exception,
     )
   }
 

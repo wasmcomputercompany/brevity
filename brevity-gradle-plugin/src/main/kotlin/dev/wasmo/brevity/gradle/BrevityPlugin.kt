@@ -10,6 +10,7 @@ import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.register
@@ -122,8 +123,8 @@ internal class RealBrevityExtension(
     get() = generateKotlinTask.get().worlds
   override val customTypeMappings: MapProperty<String, String>
     get() = generateKotlinTask.get().customTypeMappings
-  override val customExceptionMappings: MapProperty<String, String>
-    get() = generateKotlinTask.get().customExceptionMappings
+  override val exceptionTypes: SetProperty<String>
+    get() = generateKotlinTask.get().exceptionTypes
 
   private val publishExtension: BrevityExtension.BrevityPublishExtension by lazy {
     publishExtension()

@@ -14,6 +14,7 @@ object Symbols {
     val DoubleArray = ClassName("kotlin", "DoubleArray")
     val EncodeToByteArray = MemberName("kotlin.text", "encodeToByteArray")
     val ExperimentalUnsignedTypes = ClassName("kotlin", "ExperimentalUnsignedTypes")
+    val Exception = ClassName("kotlin", "Exception")
     val Float = ClassName("kotlin", "Float")
     val FloatArray = ClassName("kotlin", "FloatArray")
     val Int = ClassName("kotlin", "Int")

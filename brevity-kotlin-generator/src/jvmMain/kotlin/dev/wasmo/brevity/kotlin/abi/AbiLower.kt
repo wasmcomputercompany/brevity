@@ -74,46 +74,44 @@ private class AbiLower(
       }
 
       okResultOrThrow(
-        functionEncoder.liftReturnValue(loweredResult)
+        functionEncoder.liftReturnValue(loweredResult),
       )
     }
   }
 
   context(codeBuilder: CodeBuilder)
   private fun okResultOrThrow(loweredResult: CodeBlock): KtExpression {
-    val resultValue = functionEncoder.function.result.value
-    val exceptionTypeMapper = resultValue?.exceptionTypeMapper
-
-    // If the exception mapper doesn't apply to this type, just return it.
-    if (exceptionTypeMapper == null) {
-      return CodeBlockExpression(
-        type = resultValue?.type ?: UNIT,
+    return when (val resultValue = functionEncoder.function.result.value) {
+      is AbiFunction.ResultValue.Identity -> CodeBlockExpression(
+        type = resultValue.type,
         nameHint = "result",
         code = loweredResult,
       )
-    }
 
-    // Return on Result.Ok, throw on Result.Error.
-    val okResultName = codeBuilder.newName("okResult")
-    val resultName = codeBuilder.newName("result")
-    codeBuilder.addStatement("val %N = %L", resultName, loweredResult)
-    codeBuilder.controlFlow("val %N = when (%N)", okResultName, resultName) {
-      codeBuilder.controlFlow("is %T ->", Symbols.Brevity.ResultOk) {
-        codeBuilder.addStatement("%L", CodeBlock.of("%N.value", resultName))
-      }
-      codeBuilder.controlFlow("is %T ->", Symbols.Brevity.ResultError) {
-        codeBuilder.addStatement(
-          "throw %L",
-          exceptionTypeMapper.fromWit(CodeBlock.of("%N.value", resultName)),
+      is AbiFunction.ResultValue.MappedException -> {
+        val okResultName = codeBuilder.newName("okResult")
+        val resultName = codeBuilder.newName("result")
+        codeBuilder.addStatement("val %N = %L", resultName, loweredResult)
+        codeBuilder.controlFlow("val %N = when (%N)", okResultName, resultName) {
+          codeBuilder.controlFlow("is %T ->", Symbols.Brevity.ResultOk) {
+            codeBuilder.addStatement("%L", CodeBlock.of("%N.value", resultName))
+          }
+          codeBuilder.controlFlow("is %T ->", Symbols.Brevity.ResultError) {
+            codeBuilder.addStatement(
+              "throw %L",
+              resultValue.exceptionTypeMapper.fromWit(CodeBlock.of("%N.value", resultName)),
+            )
+          }
+        }
+        CodeBlockExpression(
+          type = resultValue.type,
+          nameHint = "okResult",
+          code = CodeBlock.of("%N", okResultName),
         )
       }
-    }
 
-    return CodeBlockExpression(
-      type = resultValue.type,
-      nameHint = "okResult",
-      code = CodeBlock.of("%N", okResultName),
-    )
+      null -> KtExpression.Unit
+    }
   }
 
   context(codeBuilder: CodeBuilder)

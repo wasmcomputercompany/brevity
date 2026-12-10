@@ -6,6 +6,7 @@ import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
+import com.github.ajalt.clikt.parameters.options.unique
 import dev.wasmo.brevity.collectNoIssuesOrThrow
 import dev.wasmo.brevity.filterNamedWorlds
 import dev.wasmo.brevity.kotlin.generator.WitBridgeGenerator
@@ -41,12 +42,13 @@ class GenerateKotlinCommand(
       |by an equals sign, like 'wasi:clocks/types.duration@0.3.1=kotin.time.Duration'.
       """.trimMargin(),
     )
-  val customExceptionMappings by option("--exception")
-    .associate()
+  val exceptionTypes by option("--exception")
+    .multiple()
+    .unique()
     .help(
       """
-      |Maps a WIT error to a Kotlin exception. The syntax is the same as --type, with the added
-      |constraint that the Kotlin type is a Throwable.
+      |Maps a WIT type to a Kotlin exception. The type must be a fully-qualified WIT type name,
+      |like 'wasi:http/types.error-code@0.3.1'.
       """.trimMargin(),
     )
 
@@ -73,7 +75,7 @@ class GenerateKotlinCommand(
         }
       },
       customTypeMappings = customTypeMappings,
-      customExceptionMappings = customExceptionMappings,
+      exceptionTypes = exceptionTypes,
     ) ?: return@collectNoIssuesOrThrow
 
     val projectSpec = generator.generate()

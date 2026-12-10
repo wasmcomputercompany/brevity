@@ -1,7 +1,6 @@
 package dev.wasmo.brevity.kotlin.abi
 
 import com.squareup.kotlinpoet.CodeBlock
-import com.squareup.kotlinpoet.TypeName
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
 import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
 import dev.wasmo.brevity.kotlin.expressions.KtExpression
@@ -9,7 +8,6 @@ import dev.wasmo.brevity.kotlin.expressions.KtFunction
 import dev.wasmo.brevity.kotlin.expressions.makeImmediate
 import dev.wasmo.brevity.kotlin.generator.FunctionEncoder
 import dev.wasmo.brevity.kotlin.generator.Symbols
-import dev.wasmo.brevity.kotlin.generator.TypeMapper
 
 class CallLifted(
   private val functionEncoder: FunctionEncoder,
@@ -19,18 +17,14 @@ class CallLifted(
     receiver: KtExpression?,
     parameters: List<KtExpression>,
   ): KtExpression {
-    val resultValue = functionEncoder.function.result.value
-    val exceptionTypeMapper = resultValue?.exceptionTypeMapper
-    return when {
-      exceptionTypeMapper != null -> callLiftedCatching(
+    return when (val resultValue = functionEncoder.function.result.value) {
+      is AbiFunction.ResultValue.MappedException -> callLiftedCatching(
         receiver = receiver,
         parameters = parameters,
-        resultType = resultValue.type,
-        errorType = resultValue.errorType!!,
-        exceptionTypeMapper = resultValue.exceptionTypeMapper,
+        resultValue = resultValue,
       )
 
-      else -> callLifted(
+      is AbiFunction.ResultValue.Identity, null -> callLifted(
         receiver = receiver,
         parameters = parameters,
       )
@@ -41,9 +35,7 @@ class CallLifted(
   private fun callLiftedCatching(
     receiver: KtExpression?,
     parameters: List<KtExpression>,
-    resultType: TypeName,
-    errorType: TypeName,
-    exceptionTypeMapper: TypeMapper,
+    resultValue: AbiFunction.ResultValue.MappedException,
   ): KtExpression {
     val resultName = codeBuilder.newName("result")
     val exceptionName = codeBuilder.newName("e")
@@ -52,26 +44,26 @@ class CallLifted(
     codeBuilder.add(
       "%T.Ok<%T, %T>(%L)\n",
       Symbols.Brevity.Result,
-      resultType,
-      errorType,
+      resultValue.type,
+      resultValue.errorType,
       liftedResult.code,
     )
     codeBuilder.nextControlFlow(
       "catch (%N: %T)",
       exceptionName,
-      exceptionTypeMapper.type,
+      resultValue.exceptionTypeMapper.type,
     )
     codeBuilder.add(
       "%T.Error<%T, %T>(%L)\n",
       Symbols.Brevity.Result,
-      resultType,
-      errorType,
-      exceptionTypeMapper.toWit(CodeBlock.of("%N", exceptionName)),
+      resultValue.type,
+      resultValue.errorType,
+      resultValue.exceptionTypeMapper.toWit(CodeBlock.of("%N", exceptionName)),
     )
     codeBuilder.endControlFlow()
 
     return CodeBlockExpression(
-      type = resultType,
+      type = resultValue.type,
       nameHint = "result",
       code = CodeBlock.of("%N", resultName),
       immediate = true,
