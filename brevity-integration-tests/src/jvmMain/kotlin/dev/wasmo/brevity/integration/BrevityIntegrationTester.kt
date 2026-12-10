@@ -22,8 +22,7 @@ class BrevityIntegrationTester private constructor(
   private val kotlinWasmPath =
     "build/compileSync/wasmWasi/main/developmentExecutable/kotlin/brevity-root-brevity-integration-tests.wasm".toPath()
 
-  private val host = object : WasmoTesting.Host {
-  }
+  val host = RealWasmoTestingHost()
 
   val world = WasmoTesting.World { host }
   val wasiP1 = FakeWasi()

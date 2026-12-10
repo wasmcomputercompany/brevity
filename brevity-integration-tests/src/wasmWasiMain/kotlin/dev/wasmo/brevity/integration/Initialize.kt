@@ -49,6 +49,8 @@ val actuallyInitialize = run {
       return a + b
     }
 
+    override val exportMappedExceptions = RealExportMappedExceptions()
+
     override val futures: Futures = RealFutures()
 
     override val streams: Streams = RealStreams()

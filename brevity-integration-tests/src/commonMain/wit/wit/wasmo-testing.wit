@@ -66,6 +66,11 @@ interface types {
     get: func(name: string) -> option<string>;
     keys: func() -> list<string>;
   }
+
+  variant outcome {
+    exception(failure),
+    success(string)
+  }
 }
 
 /// Perform send or receive operations on the guest, but orchestrate from the host.
@@ -108,6 +113,29 @@ interface unit-streams {
   create-guest-guest: func() -> tuple<unit-stream-sender, unit-stream-receiver>;
 }
 
+interface export-mapped-exceptions {
+  use types.{failure, outcome};
+
+  get-string-result: func(outcome: outcome) -> result<string, failure>;
+  async-get-string-result: async func(outcome: outcome) -> result<string, failure>;
+  get-unit-result: func(outcome: outcome) -> result<_, failure>;
+  async-get-unit-result: async func(outcome: outcome) -> result<_, failure>;
+
+  trampoline-get-string-result: func() -> outcome;
+  trampoline-async-get-string-result: async func() -> outcome;
+  trampoline-get-unit-result: func() -> outcome;
+  trampoline-async-get-unit-result: async func() -> outcome;
+}
+
+interface import-mapped-exceptions {
+  use types.{failure, outcome};
+
+  get-string-result: func() -> result<string, failure>;
+  async-get-string-result: async func() -> result<string, failure>;
+  get-unit-result: func() -> result<_, failure>;
+  async-get-unit-result: async func() -> result<_, failure>;
+}
+
 /// Test behavior of stdout and stderr.
 interface wasi-p3-streams {
   print-sequence: async func(start-index: s32, end-index: s32);
@@ -116,6 +144,7 @@ interface wasi-p3-streams {
 world wasmo-testing {
   export calculator;
   export concat: func(a: string, b: string) -> string;
+  export export-mapped-exceptions;
   export futures;
   export parallel-sleep: async func(coroutine-count: u32, duration-millis: u64);
   export stdio;
@@ -125,4 +154,5 @@ world wasmo-testing {
   export u8-streams;
   export unit-streams;
   export wasi-p3-streams;
+  import import-mapped-exceptions;
 }
