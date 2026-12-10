@@ -9,9 +9,8 @@ import dev.wasmo.brevity.FunctionName
 import dev.wasmo.brevity.TypeName
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
 import dev.wasmo.brevity.kotlin.encoders.CoreType
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
-import dev.wasmo.brevity.kotlin.expressions.KtFunction
+import dev.wasmo.brevity.kotlin.expressions.Computation
+import dev.wasmo.brevity.kotlin.expressions.Expression
 import dev.wasmo.brevity.kotlin.expressions.makeImmediate
 import dev.wasmo.brevity.kotlin.generator.FunctionEncoder
 import dev.wasmo.brevity.kotlin.generator.Symbols
@@ -19,9 +18,7 @@ import dev.wasmo.brevity.kotlin.generator.TypeNamer
 import dev.wasmo.brevity.kotlin.generator.kotlinCoreType
 
 context(codeBuilder: CodeBuilder)
-fun AbiLift(
-  functionEncoder: FunctionEncoder,
-): KtFunction {
+fun AbiLift(functionEncoder: FunctionEncoder): Computation {
   return when (functionEncoder.function.name) {
     is FunctionName.ResourceNew -> AbiResourceNewLift(
       functionEncoder = functionEncoder,
@@ -77,25 +74,17 @@ fun AbiLift(
 
 private class AbiSyncLift(
   private val functionEncoder: FunctionEncoder,
-  private val liftedFunction: KtFunction,
-) : KtFunction {
+  private val liftedFunction: Computation,
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
-    val p = parameters.iterator()
+  override fun invoke(inputs: List<Expression>): Expression {
+    val p = inputs.iterator()
     val liftedParametersValues = functionEncoder.liftParameters(p).map { it.makeImmediate() }
     val liftedPointerParameterValue = functionEncoder.liftPointerParameter(p)?.makeImmediate()
     check(!p.hasNext()) { "unexpected parameter count" }
     codeBuilder.platform.afterLiftParameters()
 
-    val resultValue = liftedFunction.call(
-      null,
-      liftedParametersValues,
-    ).makeImmediate()
+    val resultValue = liftedFunction(liftedParametersValues).makeImmediate()
 
     return functionEncoder.lowerResult(resultValue, liftedPointerParameterValue?.code)
   }
@@ -103,15 +92,10 @@ private class AbiSyncLift(
 
 private class AbiTaskReturnLift(
   private val functionEncoder: FunctionEncoder,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
-    val p = parameters.iterator()
+  override fun invoke(inputs: List<Expression>): Expression {
+    val p = inputs.iterator()
     val liftedParameterValues = functionEncoder.liftParameters(p).map { it.makeImmediate() }
     check(!p.hasNext()) { "unexpected parameter count" }
     codeBuilder.platform.afterLiftParameters()
@@ -123,74 +107,55 @@ private class AbiTaskReturnLift(
       codeBuilder.add("\n%T,\n", UNIT)
     }
     codeBuilder.add("⇤)\n")
-    return KtExpression.Unit
+    return Expression.Unit
   }
 }
 
 private class AbiResourceNewLift(
   private val functionEncoder: FunctionEncoder,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun invoke(inputs: List<Expression>): Expression {
     codeBuilder.platform.afterLiftParameters()
     val handleName = codeBuilder.newName("handle")
     val indexName = codeBuilder.newName("index")
     codeBuilder.addStatement("val %N = %T()", handleName, functionEncoder.resourceImplementation)
-    codeBuilder.addStatement("%N.%N = %L", handleName, "rep", parameters.single().code)
+    codeBuilder.addStatement("%N.%N = %L", handleName, "rep", inputs.single().code)
     codeBuilder.addStatement(
       "val %N = %L.putExportedResource(%N)",
       indexName,
       codeBuilder.bridge,
       handleName,
     )
-    return CodeBlockExpression(
-      INT,
-      "index",
-      CodeBlock.of(
-        "%N",
-        indexName,
-      ),
-    )
+    return Expression.named(INT, indexName)
   }
 }
 
 private class AbiResourceDropLift(
   private val functionEncoder: FunctionEncoder,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
+  override fun invoke(inputs: List<Expression>): Expression {
     codeBuilder.platform.afterLiftParameters()
     codeBuilder.addStatement("// TODO: AbiResourceDropLift")
-    return KtExpression.Unit
+    return Expression.Unit
   }
 }
 
-private class AbiAsyncExportCallbackLift : KtFunction {
+private class AbiAsyncExportCallbackLift : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
+  override fun invoke(inputs: List<Expression>): Expression {
     val packedAsyncResultName = codeBuilder.newName("packedAsyncResult")
     codeBuilder.addStatement(
       "val %N = %L.resumeTask(%T(%L, %L, %L))",
       packedAsyncResultName,
       codeBuilder.bridge,
       Symbols.Brevity.Event,
-      parameters[0].code,
-      parameters[1].code,
-      parameters[2].code,
+      inputs[0].code,
+      inputs[1].code,
+      inputs[2].code,
     )
-    return CodeBlockExpression(
+    return Expression(
       type = INT,
       nameHint = "packedAsyncResultName",
       code = CodeBlock.of("%L.value.toInt()", packedAsyncResultName),
@@ -202,8 +167,8 @@ private class AbiAsyncExportCallbackLift : KtFunction {
 /** The function returns a `PackedAsyncResult`. */
 private class AbiLiftAsyncExport(
   private val functionEncoder: FunctionEncoder,
-  private val liftedFunction: KtFunction,
-) : KtFunction {
+  private val liftedFunction: Computation,
+) : Computation {
   private val result = functionEncoder.function.result as AbiFunction.Result.CallTaskReturn
 
   init {
@@ -211,13 +176,8 @@ private class AbiLiftAsyncExport(
   }
 
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
-    val p = parameters.iterator()
+  override fun invoke(inputs: List<Expression>): Expression {
+    val p = inputs.iterator()
     val liftedParametersValues = functionEncoder.liftParameters(p).map { it.makeImmediate() }
     check(!p.hasNext()) { "unexpected parameter count" }
     codeBuilder.platform.afterLiftParameters()
@@ -229,10 +189,7 @@ private class AbiLiftAsyncExport(
       codeBuilder.bridge,
       functionEncoder.function.kotlinName,
     ) {
-      val resultValue = liftedFunction.call(
-        null,
-        liftedParametersValues,
-      ).makeImmediate()
+      val resultValue = liftedFunction(liftedParametersValues).makeImmediate()
 
       val taskReturn = AbiLower(
         resourceId = null,
@@ -244,9 +201,8 @@ private class AbiLiftAsyncExport(
           function = result.taskReturn,
         ),
       )
-      taskReturn.call(
-        receiver = null,
-        parameters = buildList {
+      taskReturn(
+        buildList {
           if (result.value != null) {
             add(resultValue)
           }
@@ -254,7 +210,7 @@ private class AbiLiftAsyncExport(
       )
     }
 
-    return CodeBlockExpression(
+    return Expression(
       type = CoreType.I32.kotlinCoreType,
       nameHint = "packedAsyncResult",
       code = CodeBlock.of("%N.value.toInt()", packedAsyncResultName),
@@ -266,20 +222,15 @@ private class AbiLiftAsyncExport(
 /** The function returns a `PackedSubtaskResult`. */
 private class AbiLiftAsyncImport(
   private val functionEncoder: FunctionEncoder,
-  private val liftedFunction: KtFunction,
-) : KtFunction {
+  private val liftedFunction: Computation,
+) : Computation {
   init {
     require(functionEncoder.function.name.transform == FunctionName.Transform.AsyncImport)
   }
 
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
-    val p = parameters.iterator()
+  override fun invoke(inputs: List<Expression>): Expression {
+    val p = inputs.iterator()
     val liftedParametersValues = functionEncoder.liftParameters(p).map { it.makeImmediate() }
     val liftedPointerParameterValue = functionEncoder.liftPointerParameter(p)?.makeImmediate()
     check(!p.hasNext()) { "unexpected parameter count" }
@@ -291,15 +242,11 @@ private class AbiLiftAsyncImport(
       packedSubtaskResultName,
       codeBuilder.bridge,
     ) {
-      val resultValue = liftedFunction.call(
-        null,
-        liftedParametersValues,
-      ).makeImmediate()
-
+      val resultValue = liftedFunction(liftedParametersValues).makeImmediate()
       functionEncoder.lowerResult(resultValue, liftedPointerParameterValue?.code)
     }
 
-    return CodeBlockExpression(
+    return Expression(
       type = CoreType.I32.kotlinCoreType,
       nameHint = "packedSubtaskResult",
       code = CodeBlock.of("%N.value.toInt()", packedSubtaskResultName),
@@ -311,16 +258,12 @@ private class AbiLiftAsyncImport(
 private class AbiStreamNewLift(
   private val functionEncoder: FunctionEncoder,
   private val stream: AbiStream,
-) : KtFunction {
+) : Computation {
   private val typeNamer: TypeNamer
     get() = functionEncoder.streamBindingsCollector.typeNamer
 
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
+  override fun invoke(inputs: List<Expression>): Expression {
     codeBuilder.platform.afterLiftParameters()
 
     val streamName = codeBuilder.newName("stream")
@@ -342,25 +285,16 @@ private class AbiStreamNewLift(
       streamName,
       streamName,
     )
-    return CodeBlockExpression(
-      type = LONG,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-    )
+    return Expression.named(LONG, resultName)
   }
 }
 
 private class AbiStreamIoLift(
   private val functionName: FunctionName.StreamIo,
   private val stream: AbiStream,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun invoke(inputs: List<Expression>): Expression {
     val streamName = codeBuilder.newName("stream")
     val streamType = when (functionName.op) {
       FunctionName.StreamOp.Read -> Symbols.Brevity.streamReceiver(stream.cardinality)
@@ -371,7 +305,7 @@ private class AbiStreamIoLift(
       streamName,
       codeBuilder.bridge,
       streamType.parameterizedBy(stream.elementType),
-      parameters[0].code,
+      inputs[0].code,
     )
     codeBuilder.platform.afterLiftParameters()
 
@@ -381,31 +315,22 @@ private class AbiStreamIoLift(
       resultName,
       streamName,
       functionName.op.verb.name,
-      parameters[1].code,
+      inputs[1].code,
     )
     if (functionName.cardinality == TypeName.Stream.Cardinality.Stream) {
-      codeBuilder.add(", %L", parameters[2].code)
+      codeBuilder.add(", %L", inputs[2].code)
     }
     codeBuilder.add(")\n")
-    return CodeBlockExpression(
-      type = INT,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-    )
+    return Expression.named(INT, resultName)
   }
 }
 
 private class AbiStreamCancelLift(
   private val functionName: FunctionName.StreamCancel,
   private val stream: AbiStream,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun invoke(inputs: List<Expression>): Expression {
     val streamName = codeBuilder.newName("stream")
     val streamType = when (functionName.op) {
       FunctionName.StreamOp.Read -> Symbols.Brevity.streamReceiver(stream.cardinality)
@@ -416,7 +341,7 @@ private class AbiStreamCancelLift(
       streamName,
       codeBuilder.bridge,
       streamType.parameterizedBy(stream.elementType),
-      parameters[0].code,
+      inputs[0].code,
     )
     codeBuilder.platform.afterLiftParameters()
 
@@ -427,25 +352,16 @@ private class AbiStreamCancelLift(
       streamName,
     )
 
-    return CodeBlockExpression(
-      type = INT,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-    )
+    return Expression.named(INT, resultName)
   }
 }
 
 private class AbiStreamDropLift(
   private val functionName: FunctionName.StreamDrop,
   private val stream: AbiStream,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun invoke(inputs: List<Expression>): Expression {
     val streamName = codeBuilder.newName("stream")
     val streamType = when (functionName.op) {
       FunctionName.StreamOp.Read -> Symbols.Brevity.streamReceiver(stream.cardinality)
@@ -456,11 +372,11 @@ private class AbiStreamDropLift(
       streamName,
       codeBuilder.bridge,
       streamType.parameterizedBy(stream.elementType),
-      parameters[0].code,
+      inputs[0].code,
     )
     codeBuilder.platform.afterLiftParameters()
     codeBuilder.addStatement("%N.close()", streamName)
 
-    return KtExpression.Unit
+    return Expression.Unit
   }
 }

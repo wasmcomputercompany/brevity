@@ -1,28 +1,22 @@
 package dev.wasmo.brevity.kotlin.abi
 
-import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.MemberName
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
-import dev.wasmo.brevity.kotlin.expressions.KtFunction
+import dev.wasmo.brevity.kotlin.expressions.Expression
+import dev.wasmo.brevity.kotlin.expressions.Computation
 import dev.wasmo.brevity.kotlin.generator.importFunctionName
 
 class WasmImportFunction(
   private val abiService: AbiService,
   private val abiFunction: AbiFunction,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-    check(parameters.size == abiFunction.loweredParameterTypes.size)
+  override fun invoke(inputs: List<Expression>): Expression {
+    check(inputs.size == abiFunction.loweredParameterTypes.size)
 
     val resultValue = abiFunction.result.value
-    val (resultName, resultType) = when {
+    val [resultName, resultType] = when {
       abiFunction.isSubtask -> codeBuilder.newName("packedSubtaskResult") to INT
       abiFunction.result is AbiFunction.Result.PointerParameter -> null to null
       resultValue != null -> codeBuilder.newName("result") to resultValue.type
@@ -37,21 +31,16 @@ class WasmImportFunction(
       "%M(⇥",
       MemberName(abiService.apiClassName.packageName, abiFunction.name.importFunctionName),
     )
-    if (parameters.isNotEmpty()) {
+    if (inputs.isNotEmpty()) {
       codeBuilder.add("\n")
     }
-    for (parameter in parameters) {
-      codeBuilder.add("%L,\n", parameter.code)
+    for (input in inputs) {
+      codeBuilder.add("%L,\n", input.code)
     }
     codeBuilder.add("⇤)\n")
 
-    if (resultName == null || resultType == null) return KtExpression.Unit
+    if (resultName == null || resultType == null) return Expression.Unit
 
-    return CodeBlockExpression(
-      type = resultType,
-      nameHint = resultName,
-      code = CodeBlock.of("%N", resultName),
-      immediate = true,
-    )
+    return Expression.named(resultType, resultName)
   }
 }

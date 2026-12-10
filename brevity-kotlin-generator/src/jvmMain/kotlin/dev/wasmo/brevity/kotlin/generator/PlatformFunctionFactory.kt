@@ -10,7 +10,7 @@ import dev.wasmo.brevity.kotlin.abi.AbiService
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
 import dev.wasmo.brevity.kotlin.code.Platform
 import dev.wasmo.brevity.kotlin.encoders.CoreType
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
+import dev.wasmo.brevity.kotlin.expressions.Expression
 import dev.wasmo.brevity.kotlin.expressions.valueExpression
 
 /**
@@ -51,7 +51,7 @@ class PlatformFunctionFactory(
               function = abiFunction,
             ),
             resourceId = when {
-              abiFunction.isResource -> CodeBlockExpression(
+              abiFunction.isResource -> Expression(
                 type = CoreType.I32.kotlinCoreType,
                 nameHint = "rep",
                 code = CodeBlock.of("this.%N", "rep"),
@@ -61,10 +61,7 @@ class PlatformFunctionFactory(
               else -> null
             },
           )
-          val returnValue = abiLower.call(
-            receiver = null,
-            parameters = abiFunction.parameters.liftedSpecs.map { it.valueExpression },
-          )
+          val returnValue = abiLower(abiFunction.parameters.liftedSpecs.map { it.valueExpression })
 
           codeBuilder.platform.afterLiftResult()
 

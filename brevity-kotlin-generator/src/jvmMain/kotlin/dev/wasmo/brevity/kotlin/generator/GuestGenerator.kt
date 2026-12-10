@@ -318,10 +318,7 @@ class GuestGenerator(
               function = abiFunction,
             ),
           )
-          val resultExpression = function.call(
-            receiver = null,
-            parameters = loweredParameterSpecs.map { it.valueExpression },
-          )
+          val resultExpression = function(loweredParameterSpecs.map { it.valueExpression })
 
           val loweredReturnType = abiFunction.loweredReturnType
           if (loweredReturnType != null) {

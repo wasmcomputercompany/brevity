@@ -2,45 +2,36 @@ package dev.wasmo.brevity.kotlin.abi
 
 import com.squareup.kotlinpoet.CodeBlock
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
-import dev.wasmo.brevity.kotlin.expressions.KtFunction
+import dev.wasmo.brevity.kotlin.expressions.Expression
+import dev.wasmo.brevity.kotlin.expressions.Computation
 import dev.wasmo.brevity.kotlin.expressions.makeImmediate
 import dev.wasmo.brevity.kotlin.generator.FunctionEncoder
 import dev.wasmo.brevity.kotlin.generator.Symbols
 
 class CallLifted(
   private val functionEncoder: FunctionEncoder,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
+  override fun invoke(inputs: List<Expression>): Expression {
     return when (val resultValue = functionEncoder.function.result.value) {
       is AbiFunction.ResultValue.MappedException -> callLiftedCatching(
-        receiver = receiver,
-        parameters = parameters,
+        inputs = inputs,
         resultValue = resultValue,
       )
 
-      is AbiFunction.ResultValue.Identity, null -> callLifted(
-        receiver = receiver,
-        parameters = parameters,
-      )
+      is AbiFunction.ResultValue.Identity, null -> callLifted(inputs)
     }
   }
 
   context(codeBuilder: CodeBuilder)
   private fun callLiftedCatching(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
+    inputs: List<Expression>,
     resultValue: AbiFunction.ResultValue.MappedException,
-  ): KtExpression {
+  ): Expression {
     val resultName = codeBuilder.newName("result")
     val exceptionName = codeBuilder.newName("e")
     codeBuilder.beginControlFlow("val %N = try", resultName)
-    val liftedResult = callLifted(receiver, parameters).makeImmediate()
+    val liftedResult = callLifted(inputs).makeImmediate()
     codeBuilder.add(
       "%T.Ok<%T, %T>(%L)\n",
       Symbols.Brevity.Result,
@@ -62,21 +53,11 @@ class CallLifted(
     )
     codeBuilder.endControlFlow()
 
-    return CodeBlockExpression(
-      type = resultValue.type,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-      immediate = true,
-    )
+    return Expression.named(resultValue.type, resultName)
   }
 
   context(codeBuilder: CodeBuilder)
-  fun callLifted(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  fun callLifted(inputs: List<Expression>): Expression {
     val abiFunction = functionEncoder.function
     val resultValue = abiFunction.result.value
     val resultName = when {
@@ -84,8 +65,8 @@ class CallLifted(
       else -> null
     }
 
-    check(parameters.size == abiFunction.parameters.parameters.size)
-    val p = abiFunction.parameters.parameters.zip(parameters).iterator()
+    check(inputs.size == abiFunction.parameters.parameters.size)
+    val p = abiFunction.parameters.parameters.zip(inputs).iterator()
     val receiver = functionEncoder.liftReceiver(p).makeImmediate()
     if (resultName != null) {
       codeBuilder.add("val %N = ", resultName)
@@ -109,13 +90,8 @@ class CallLifted(
     }
     codeBuilder.add("⇤)\n")
 
-    if (resultName == null || resultValue == null) return KtExpression.Unit
+    if (resultName == null || resultValue == null) return Expression.Unit
 
-    return CodeBlockExpression(
-      type = resultValue.type,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-      immediate = true,
-    )
+    return Expression.named(resultValue.type, resultName)
   }
 }
