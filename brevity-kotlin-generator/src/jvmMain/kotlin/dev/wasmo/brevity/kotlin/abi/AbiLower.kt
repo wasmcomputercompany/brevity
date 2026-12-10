@@ -8,7 +8,7 @@ import dev.wasmo.brevity.kotlin.code.CodeBuilder
 import dev.wasmo.brevity.kotlin.code.withMemoryAllocator
 import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
 import dev.wasmo.brevity.kotlin.expressions.KtExpression
-import dev.wasmo.brevity.kotlin.expressions.KtFunction
+import dev.wasmo.brevity.kotlin.expressions.Computation
 import dev.wasmo.brevity.kotlin.generator.FunctionEncoder
 import dev.wasmo.brevity.kotlin.generator.Symbols
 
@@ -16,7 +16,7 @@ context(codeBuilder: CodeBuilder)
 fun AbiLower(
   resourceId: KtExpression?,
   functionEncoder: FunctionEncoder,
-): KtFunction = AbiLower(
+): Computation = AbiLower(
   loweredFunction = codeBuilder.platform.createLowered(
     functionEncoder.service,
     functionEncoder.function,
@@ -26,16 +26,16 @@ fun AbiLower(
 )
 
 private class AbiLower(
-  private val loweredFunction: KtFunction,
+  private val loweredFunction: Computation,
   private val resourceId: KtExpression?,
   private val functionEncoder: FunctionEncoder,
-) : KtFunction {
+) : Computation {
   init {
     check(functionEncoder.function.isResource == (resourceId != null))
   }
 
   context(codeBuilder: CodeBuilder)
-  override fun call(parameters: List<KtExpression>): KtExpression {
+  override fun invoke(inputs: List<KtExpression>): KtExpression {
     val abiFunction = functionEncoder.function
     return withMemoryAllocator(
       lowerAllocates = abiFunction.parameters.lowerAllocates
@@ -44,7 +44,7 @@ private class AbiLower(
       val loweredParameterValues = functionEncoder.lowerParameters(
         parameterValues = buildList {
           if (resourceId != null) add(resourceId)
-          addAll(parameters)
+          addAll(inputs)
         },
         memoryAllocator = memoryAllocator,
       )
@@ -53,7 +53,7 @@ private class AbiLower(
         return@withMemoryAllocator callLaunchTask(loweredParameterValues)
       }
 
-      val loweredResult = loweredFunction.call(loweredParameterValues)
+      val loweredResult = loweredFunction(loweredParameterValues)
       if (functionEncoder.function.isSubtask) {
         val taskName = contextOf<CodeBuilder>().newName("task")
         contextOf<CodeBuilder>().addStatement(
@@ -122,7 +122,7 @@ private class AbiLower(
     codeBuilder.add("name = %S,\n", functionEncoder.function.kotlinName)
     codeBuilder.add("execute = {⇥\n")
     codeBuilder.nameAllocatorScope {
-      val packedAsyncResult = loweredFunction.call(loweredParameterValues)
+      val packedAsyncResult = loweredFunction(loweredParameterValues)
       contextOf<CodeBuilder>().addStatement(
         "%T(%L.toUInt())",
         Symbols.Brevity.PackedAsyncResult,
@@ -139,8 +139,8 @@ private class AbiLower(
         functionEncoder.function.asyncExportCallback!!,
       )
 
-      val callbackResult = callback.call(
-        parameters = listOf(
+      val callbackResult = callback(
+        inputs = listOf(
           CodeBlockExpression(
             INT,
             "eventCode",

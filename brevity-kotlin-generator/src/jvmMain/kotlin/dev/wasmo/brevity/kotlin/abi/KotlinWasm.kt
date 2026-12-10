@@ -4,16 +4,16 @@ import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.MemberName
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
 import dev.wasmo.brevity.kotlin.expressions.KtExpression
-import dev.wasmo.brevity.kotlin.expressions.KtFunction
+import dev.wasmo.brevity.kotlin.expressions.Computation
 import dev.wasmo.brevity.kotlin.generator.importFunctionName
 
 class WasmImportFunction(
   private val abiService: AbiService,
   private val abiFunction: AbiFunction,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(parameters: List<KtExpression>): KtExpression {
-    check(parameters.size == abiFunction.loweredParameterTypes.size)
+  override fun invoke(inputs: List<KtExpression>): KtExpression {
+    check(inputs.size == abiFunction.loweredParameterTypes.size)
 
     val resultValue = abiFunction.result.value
     val [resultName, resultType] = when {
@@ -31,11 +31,11 @@ class WasmImportFunction(
       "%M(⇥",
       MemberName(abiService.apiClassName.packageName, abiFunction.name.importFunctionName),
     )
-    if (parameters.isNotEmpty()) {
+    if (inputs.isNotEmpty()) {
       codeBuilder.add("\n")
     }
-    for (parameter in parameters) {
-      codeBuilder.add("%L,\n", parameter.code)
+    for (input in inputs) {
+      codeBuilder.add("%L,\n", input.code)
     }
     codeBuilder.add("⇤)\n")
 

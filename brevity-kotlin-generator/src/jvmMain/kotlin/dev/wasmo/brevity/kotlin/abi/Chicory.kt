@@ -9,8 +9,8 @@ import com.squareup.kotlinpoet.LONG_ARRAY
 import com.squareup.kotlinpoet.TypeName
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
 import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
+import dev.wasmo.brevity.kotlin.expressions.Computation
 import dev.wasmo.brevity.kotlin.expressions.KtExpression
-import dev.wasmo.brevity.kotlin.expressions.KtFunction
 import dev.wasmo.brevity.kotlin.expressions.makeImmediate
 import dev.wasmo.brevity.kotlin.generator.exportFunctionName
 import dev.wasmo.brevity.kotlin.generator.kotlinCoreType
@@ -21,13 +21,13 @@ import dev.wasmo.brevity.kotlin.generator.kotlinCoreType
  */
 class ChicoryImportFunction(
   private val abiFunction: AbiFunction,
-  private val abiLift: KtFunction,
-) : KtFunction {
+  private val abiLift: Computation,
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(parameters: List<KtExpression>): KtExpression {
-    check(parameters.single().type == LONG_ARRAY)
+  override fun invoke(inputs: List<KtExpression>): KtExpression {
+    check(inputs.single().type == LONG_ARRAY)
 
-    val array = parameters.single().makeImmediate()
+    val array = inputs.single().makeImmediate()
 
     val coreValues = abiFunction.loweredParameterTypes.withIndex().map { (index, coreType) ->
       CodeBlockExpression(
@@ -38,7 +38,7 @@ class ChicoryImportFunction(
       )
     }
 
-    val resultValue = abiLift.call(coreValues).makeImmediate()
+    val resultValue = abiLift(coreValues).makeImmediate()
 
     if (abiFunction.loweredReturnType == null) {
       return CodeBlockExpression(
@@ -64,9 +64,9 @@ class ChicoryImportFunction(
  */
 class ChicoryExportFunction(
   private val abiFunction: AbiFunction,
-) : KtFunction {
+) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun call(parameters: List<KtExpression>): KtExpression {
+  override fun invoke(inputs: List<KtExpression>): KtExpression {
     val arrayName = codeBuilder.newName("resultArray")
     val loweredReturnType = abiFunction.loweredReturnType
     if (loweredReturnType != null) {
@@ -74,8 +74,8 @@ class ChicoryExportFunction(
     }
 
     codeBuilder.add("%N.apply(⇥\n", abiFunction.name.exportFunctionName)
-    for (parameterValue in parameters) {
-      codeBuilder.add("%L,\n", parameterValue.coreValueToLong())
+    for (input in inputs) {
+      codeBuilder.add("%L,\n", input.coreValueToLong())
     }
     codeBuilder.add("⇤)\n")
 
