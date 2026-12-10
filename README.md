@@ -68,7 +68,13 @@ WIT source is defined in `commonMain/wit` in a [wkg]-friendly structure. [wkg] i
 to fetch dependencies as part of the build process. Refer to [wkg] documentation for information on how
 this may be configured.
 
-Custom type mappings may be declared in your build file, too:
+Custom Type Mappings
+====================
+
+We don't like the ceremony of converting between WIT's types and existing Kotlin types. To avoid
+this, Brevity supports custom type mappings.
+
+Declare these in your build file:
 
 ```kotlin
   customTypeMappings.put("wasi:clocks/wall-clock.datetime@0.2.0", "kotlin.time.Instant")
@@ -93,6 +99,37 @@ internal object RealAdapters : Adapters {
   }
 }
 ```
+
+Exception Types
+===============
+
+Wit declarations use `result` to model errors, like in HTTP:
+
+```wit
+interface handler {
+  handle: async func(request: request) -> result<response, error-code>;
+}
+```
+
+Brevity can map these results to functions that throw exceptions. Declare the error type in your
+build file:
+
+```kotlin
+brevity {
+  exceptionTypes.add("wasi:http/types.error-code@0.3.0")
+}
+```
+
+Then generated interfaces will convert between WIT results and Kotlin exceptions.
+
+```kotlin
+public interface Handler {
+  public suspend fun handle(request: Request): Response
+}
+```
+
+Generating APIs for Published Components
+========================================
 
 If you need to generate a Kotlin interface for a world defined in an existing WASM component
 (as is done in `:wasi:brevity-wasi-p3`), manually add the source packages and all their dependencies
