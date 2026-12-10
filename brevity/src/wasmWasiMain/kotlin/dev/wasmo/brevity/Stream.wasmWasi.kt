@@ -78,18 +78,21 @@ actual class Stream<T> actual constructor() {
     actual suspend fun awaitSend() {
       end.read(
         count = 0,
-        loader = Loader.ListLoader(),
+        loader = Loader.ListLoader(mutableListOf()),
         rendezvous = true,
       )
     }
 
-    actual suspend fun receive(count: Int): List<T> {
-      val loader = Loader.ListLoader<T>()
+    actual suspend fun receive(
+      count: Int,
+      sink: MutableList<T>,
+    ): List<T> {
+      val loader = Loader.ListLoader(sink)
       end.read(
         count = count,
         loader = loader,
       )
-      return loader.list
+      return sink
     }
 
     actual override fun close() {

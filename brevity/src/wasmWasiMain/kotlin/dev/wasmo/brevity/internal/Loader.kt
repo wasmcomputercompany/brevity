@@ -26,18 +26,17 @@ internal interface Loader<T> {
     }
   }
 
-  class ListLoader<T> : Loader<T> {
-    var list: List<T> = listOf()
-      private set
-
+  class ListLoader<T>(
+    private val list: MutableList<T>
+  ) : Loader<T> {
     override fun load(
       binding: StreamBinding<T>,
       address: Pointer,
       count: Int,
     ) {
       val byteCount = binding.byteCount
-      list = List(count) { index ->
-        binding.load(address + (byteCount * index))
+      for (i in 0 until count) {
+        list += binding.load(address + (byteCount * i))
       }
     }
   }

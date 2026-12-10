@@ -181,7 +181,8 @@ class IrMapper(
       location = location,
       async = async,
       parameters = parameters.mapNotNull { it.parameterToIr() },
-      returnType = returnType?.typeNameToIr(location),
+      returnType = this.returnType?.typeNameToIr(location)
+        ?: resourceType.takeIf { constructor },
       functionName = when {
         constructor -> FunctionName.Constructor(resourceType!!)
         static -> FunctionName.Static(resourceType!!, name)

@@ -26,7 +26,6 @@ import dev.wasmo.brevity.kotlin.encoders.IntEncoder
 import dev.wasmo.brevity.kotlin.generator.cancelFunctionName
 import dev.wasmo.brevity.kotlin.generator.dropFunctionName
 import dev.wasmo.brevity.kotlin.generator.ioFunctionName
-import dev.wasmo.brevity.kotlin.generator.isSupported
 import dev.wasmo.brevity.kotlin.generator.kotlinCoreType
 import dev.wasmo.brevity.kotlin.generator.kotlinIdentifier
 import dev.wasmo.brevity.kotlin.generator.lowerCamelCase
@@ -53,7 +52,6 @@ data class AbiFunction(
   val documentation: String? = null,
   val parameters: Parameters,
   val result: Result = Result.Void,
-  val isSupported: Boolean,
   val orientation: Orientation,
   val asyncExportCallback: AbiFunction? = null,
   private val nameAllocator: NameAllocator,
@@ -247,7 +245,8 @@ data class AbiFunction(
     private val kotlinMapper: KotlinMapper,
     private val encoderFactory: EncoderFactory,
   ) {
-    fun collectAll(
+    /** Collect functions declared by and implemented by the enclosing service. */
+    fun collectAllInstanceFunctions(
       listBuilder: MutableList<AbiFunction>,
       functions: List<IrFunction>,
       orientation: Orientation,
@@ -255,7 +254,13 @@ data class AbiFunction(
       includeSyntheticFunctions: Boolean = true,
     ) {
       for (irFunction in functions) {
-        collectAll(
+        // Skip functions collected by collectAllResourceFunctions().
+        when (irFunction.functionName) {
+          is FunctionName.Constructor, is FunctionName.Static -> continue
+          else -> {}
+        }
+
+        collectAllForIrFunction(
           listBuilder = listBuilder,
           irFunction = irFunction,
           orientation = orientation,
@@ -265,7 +270,7 @@ data class AbiFunction(
       }
     }
 
-    fun collectAll(
+    fun collectAllForIrFunction(
       listBuilder: MutableList<AbiFunction>,
       irFunction: IrFunction,
       orientation: Orientation,
@@ -303,10 +308,12 @@ data class AbiFunction(
       }
     }
 
+    /** Collect functions declared by a resource, and implemented by the enclosing service. */
     fun collectAllResourceFunctions(
       listBuilder: MutableList<AbiFunction>,
       types: List<IrTypeDeclaration>,
       orientation: Orientation,
+      includeSyntheticFunctions: Boolean = true,
     ) {
       for (type in types) {
         if (type !is IrResource) continue
@@ -314,6 +321,19 @@ data class AbiFunction(
         listBuilder += resourceDrop(orientation, type.type)
         if (orientation == Export) {
           listBuilder += resourceNew(orientation, type.type)
+        }
+
+        for (function in type.functions) {
+          when (function.functionName) {
+            is FunctionName.Static, is FunctionName.Constructor -> collectAllForIrFunction(
+              listBuilder = listBuilder,
+              irFunction = function,
+              orientation = orientation,
+              includeSyntheticFunctions = includeSyntheticFunctions,
+            )
+
+            else -> continue
+          }
         }
       }
     }
@@ -352,7 +372,6 @@ data class AbiFunction(
         documentation = documentation(irFunction, flatParameters),
         parameters = parameters(flatParameters, nameAllocator, name),
         result = result(nameAllocator, irFunction, orientation, taskReturn),
-        isSupported = irFunction.isSupported,
         orientation = orientation,
         asyncExportCallback = asyncExportCallback,
         nameAllocator = nameAllocator,
@@ -380,7 +399,6 @@ data class AbiFunction(
         name = name,
         kotlinIdentifier = irFunction.functionName.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
-        isSupported = irFunction.isSupported,
         result = Result.SingleCoreValueReturn(Result.Value(IntEncoder, INT)),
         orientation = Export,
         nameAllocator = nameAllocator,
@@ -407,7 +425,6 @@ data class AbiFunction(
         kotlinIdentifier = irFunction.functionName.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
         nameAllocator = nameAllocator,
-        isSupported = irFunction.isSupported,
         orientation = orientation,
       )
     }
@@ -434,7 +451,6 @@ data class AbiFunction(
         kotlinIdentifier = name.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
         result = result,
-        isSupported = true,
         orientation = Import,
         nameAllocator = nameAllocator,
       )
@@ -456,7 +472,6 @@ data class AbiFunction(
         name = name,
         kotlinIdentifier = name.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
-        isSupported = true,
         orientation = Import,
         nameAllocator = nameAllocator,
       )
@@ -475,7 +490,6 @@ data class AbiFunction(
         name = name,
         kotlinIdentifier = name.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
-        isSupported = true,
         orientation = orientation,
         nameAllocator = nameAllocator,
       )
@@ -496,7 +510,6 @@ data class AbiFunction(
         kotlinIdentifier = name.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
         result = result,
-        isSupported = true,
         orientation = Import,
         nameAllocator = nameAllocator,
       )
@@ -523,7 +536,6 @@ data class AbiFunction(
         kotlinIdentifier = name.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
         result = result,
-        isSupported = true,
         orientation = Import,
         nameAllocator = nameAllocator,
       )
@@ -546,7 +558,6 @@ data class AbiFunction(
         kotlinIdentifier = name.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
         result = result,
-        isSupported = true,
         orientation = Import,
         nameAllocator = nameAllocator,
       )
@@ -562,7 +573,6 @@ data class AbiFunction(
         name = name,
         kotlinIdentifier = name.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
-        isSupported = true,
         orientation = Import,
         nameAllocator = nameAllocator,
       )
@@ -580,7 +590,7 @@ data class AbiFunction(
         name = liftedName,
         type = liftedType,
         encoder = encoder,
-        loweredSpecs = encoder.coreTypes.withIndex().map { (v, coreType) ->
+        loweredSpecs = encoder.coreTypes.withIndex().map { [v, coreType] ->
           val nameHint = encoder.nameHints?.getOrNull(v)
           val coreName = when {
             nameHint != null && encoder.coreTypes.size > 1 ->

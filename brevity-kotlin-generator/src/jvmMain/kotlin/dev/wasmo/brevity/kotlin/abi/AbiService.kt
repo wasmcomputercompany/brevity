@@ -85,7 +85,7 @@ data class AbiWorld(
             orientation = Export,
           )
 
-          is IrFunction -> abiFunctionFactory.collectAll(
+          is IrFunction -> abiFunctionFactory.collectAllForIrFunction(
             listBuilder = abiFunctions,
             irFunction = api,
             orientation = Export,
@@ -101,7 +101,7 @@ data class AbiWorld(
             orientation = Import,
           )
 
-          is IrFunction -> abiFunctionFactory.collectAll(
+          is IrFunction -> abiFunctionFactory.collectAllForIrFunction(
             listBuilder = abiFunctions,
             irFunction = api,
             orientation = Import,
@@ -183,7 +183,7 @@ data class AbiInterface(
         instanceName = externalApi.instanceName,
         resources = abiResourceFactory.createAll(irInterface.types, orientation),
         functions = buildList {
-          abiFunctionFactory.collectAll(
+          abiFunctionFactory.collectAllInstanceFunctions(
             listBuilder = this,
             functions = irInterface.functions,
             orientation = orientation,
@@ -208,10 +208,16 @@ data class AbiInterface(
         orientation = Import, // Arbitrary.
       ),
       functions = buildList {
-        abiFunctionFactory.collectAll(
+        abiFunctionFactory.collectAllInstanceFunctions(
           listBuilder = this,
           functions = irInterface.functions,
-          orientation = Import,
+          orientation = Import, // Arbitrary.
+          includeSyntheticFunctions = false,
+        )
+        abiFunctionFactory.collectAllResourceFunctions(
+          listBuilder = this,
+          types = irInterface.types,
+          orientation = Import, // Arbitrary.
           includeSyntheticFunctions = false,
         )
       },
@@ -258,7 +264,7 @@ data class AbiResource(
       type = resource.type,
       apiClassName = kotlinMapper.getAbiClassName(resource.type),
       functions = buildList {
-        abiFunctionFactory.collectAll(
+        abiFunctionFactory.collectAllInstanceFunctions(
           listBuilder = this,
           functions = resource.functions,
           orientation = orientation,

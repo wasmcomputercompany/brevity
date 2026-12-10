@@ -122,7 +122,6 @@ class ApiGenerator(
         .superclass(Symbols.Brevity.Resource)
         .apply {
           for (abiFunction in abiResource.functions) {
-            if (!abiFunction.isSupported) continue
             if (abiFunction.isSynthetic) continue
             // Don't override close(), it's inherited from the 'Resource' supertype.
             if (abiFunction.name is FunctionName.ResourceClose) continue

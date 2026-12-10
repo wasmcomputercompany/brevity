@@ -312,7 +312,6 @@ class IrMapperTest {
     )
   }
 
-
   @Test
   fun `find symbols across services with use`() = collectNoIssuesOrThrow {
     val stdioLocation = Location("stdio.wit")
@@ -841,6 +840,33 @@ class IrMapperTest {
         resourceName = "fields",
       ),
     )
+  }
+
+  @Test
+  fun `resource constructor default return type`() = collectNoIssuesOrThrow {
+    val typesLocation = Location("types.wit")
+    val ioPackages = listOf(
+      IoToplevelWitPackage(
+        packageName = "wasi:http@0.3.0".toPackageName(),
+        files = listOf(
+          """
+          |package wasi:http@0.3.0;
+          |
+          |interface types {
+          |  resource fields {
+          |    constructor();
+          |  }
+          |}
+          """.trimMargin().toWitFile(typesLocation),
+        ),
+      ),
+    )
+
+    val irPackage = IrMapper(ioPackages).map().single()
+    val irInterface = irPackage.services.single() as IrInterface
+    val irResource = irInterface.items.single() as IrResource
+    val irConstructor = irResource.functions.single()
+    assertThat(irConstructor.returnType).isEqualTo(irResource.type)
   }
 
   @Test

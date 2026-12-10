@@ -288,7 +288,6 @@ class HostGenerator(
   ) {
     val instance = CodeBlock.of("%N", "instance")
     for (abiFunction in functions) {
-      if (!abiFunction.isSupported) continue
       if (abiFunction.orientation != Export) continue
 
       val exportFunctionName = abiFunction.name.exportFunctionName
@@ -319,7 +318,6 @@ class HostGenerator(
   ) {
     val store = CodeBlock.of("%N", "store")
     for (abiFunction in functions) {
-      if (!abiFunction.isSupported) continue
       if (abiFunction.orientation != Import) continue
       initImportsBuilder.addCode(
         declareHost(
@@ -372,7 +370,6 @@ class HostGenerator(
 
         val bridgeValue = CodeBlock.of("%N", "bridge")
         for (abiFunction in abiService.functions) {
-          if (!abiFunction.isSupported) continue
           if (abiFunction.orientation != Export) continue
           if (abiFunction.isSynthetic) continue
           addFunction(
