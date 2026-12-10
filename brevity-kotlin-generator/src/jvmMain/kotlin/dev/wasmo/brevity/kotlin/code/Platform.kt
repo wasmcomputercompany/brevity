@@ -13,7 +13,7 @@ import dev.wasmo.brevity.kotlin.abi.AbiWorld
 import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.encoders.IntegerType
 import dev.wasmo.brevity.kotlin.encoders.integerType
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
+import dev.wasmo.brevity.kotlin.expressions.Expression
 import dev.wasmo.brevity.kotlin.expressions.Computation
 
 /**
@@ -43,10 +43,10 @@ interface Platform {
   fun lowerAddress(address: CodeBlock): CodeBlock
 
   /** Returns an expression to get an instance of [world]. */
-  fun getParent(world: AbiWorld): KtExpression
+  fun getParent(world: AbiWorld): Expression
 
   /** Returns an expression to get an instance of [service] in [world]. */
-  fun getParent(world: AbiWorld, service: AbiInterface): KtExpression
+  fun getParent(world: AbiWorld, service: AbiInterface): Expression
 
   /** Frees any memory no longer necessary after lifting parameters. */
   context(codeBuilder: CodeBuilder)

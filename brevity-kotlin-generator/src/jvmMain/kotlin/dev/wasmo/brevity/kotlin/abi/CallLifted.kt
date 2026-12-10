@@ -2,7 +2,7 @@ package dev.wasmo.brevity.kotlin.abi
 
 import com.squareup.kotlinpoet.CodeBlock
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
+import dev.wasmo.brevity.kotlin.expressions.Expression
 import dev.wasmo.brevity.kotlin.expressions.Computation
 import dev.wasmo.brevity.kotlin.expressions.makeImmediate
 import dev.wasmo.brevity.kotlin.generator.FunctionEncoder
@@ -12,7 +12,7 @@ class CallLifted(
   private val functionEncoder: FunctionEncoder,
 ) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun invoke(inputs: List<KtExpression>): KtExpression {
+  override fun invoke(inputs: List<Expression>): Expression {
     return when (val resultValue = functionEncoder.function.result.value) {
       is AbiFunction.ResultValue.MappedException -> callLiftedCatching(
         inputs = inputs,
@@ -25,9 +25,9 @@ class CallLifted(
 
   context(codeBuilder: CodeBuilder)
   private fun callLiftedCatching(
-    inputs: List<KtExpression>,
+    inputs: List<Expression>,
     resultValue: AbiFunction.ResultValue.MappedException,
-  ): KtExpression {
+  ): Expression {
     val resultName = codeBuilder.newName("result")
     val exceptionName = codeBuilder.newName("e")
     codeBuilder.beginControlFlow("val %N = try", resultName)
@@ -53,11 +53,11 @@ class CallLifted(
     )
     codeBuilder.endControlFlow()
 
-    return KtExpression.named(resultValue.type, resultName)
+    return Expression.named(resultValue.type, resultName)
   }
 
   context(codeBuilder: CodeBuilder)
-  fun callLifted(inputs: List<KtExpression>): KtExpression {
+  fun callLifted(inputs: List<Expression>): Expression {
     val abiFunction = functionEncoder.function
     val resultValue = abiFunction.result.value
     val resultName = when {
@@ -90,8 +90,8 @@ class CallLifted(
     }
     codeBuilder.add("⇤)\n")
 
-    if (resultName == null || resultValue == null) return KtExpression.Unit
+    if (resultName == null || resultValue == null) return Expression.Unit
 
-    return KtExpression.named(resultValue.type, resultName)
+    return Expression.named(resultValue.type, resultName)
   }
 }

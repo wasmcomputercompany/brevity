@@ -18,8 +18,7 @@ import dev.wasmo.brevity.kotlin.abi.AbiWorld
 import dev.wasmo.brevity.kotlin.abi.ChicoryExportFunction
 import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.encoders.IntegerType
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
+import dev.wasmo.brevity.kotlin.expressions.Expression
 import dev.wasmo.brevity.kotlin.generator.Symbols
 import dev.wasmo.brevity.kotlin.generator.plus
 
@@ -55,18 +54,17 @@ object HostPlatform : Platform {
 
   override fun liftAddress(address: CodeBlock) = address
 
-  override fun getParent(world: AbiWorld): KtExpression {
-    return KtExpression.named(world.apiInterfaceName(Import), "host")
-  }
+  override fun getParent(world: AbiWorld) = Expression.named(
+    world.apiInterfaceName(Import),
+    "host",
+  )
 
-  override fun getParent(world: AbiWorld, service: AbiInterface): KtExpression {
-    return CodeBlockExpression(
-      type = service.apiClassName,
-      nameHint = "host",
-      code = CodeBlock.of("%N.%N", "host", service.instanceName),
-      immediate = true,
-    )
-  }
+  override fun getParent(world: AbiWorld, service: AbiInterface) = Expression(
+    type = service.apiClassName,
+    nameHint = "host",
+    code = CodeBlock.of("%N.%N", "host", service.instanceName),
+    immediate = true,
+  )
 
   /** Everything in Chicory is a [Long], so we need to convert core types. */
   override fun runtimeValueToCoreValue(
@@ -196,6 +194,7 @@ object HostPlatform : Platform {
           id,
         )
       }
+
       Import -> {
         return CodeBlock.of(
           "%L.getImportedResource<%T>(%L)",

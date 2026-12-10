@@ -3,7 +3,7 @@ package dev.wasmo.brevity.kotlin.code
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.TypeName as KtTypeName
 import com.squareup.kotlinpoet.UNIT
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
+import dev.wasmo.brevity.kotlin.expressions.Expression
 
 /** Abstracts over a platform-specific API to access linear memory. */
 interface MemoryAllocator {
@@ -27,8 +27,8 @@ interface MemoryAllocator {
 context(codeBuilder: CodeBuilder)
 fun withMemoryAllocator(
   lowerAllocates: Boolean,
-  block: context(CodeBuilder) (MemoryAllocator?) -> KtExpression,
-): KtExpression {
+  block: context(CodeBuilder) (MemoryAllocator?) -> Expression,
+): Expression {
   if (!lowerAllocates) {
     return block(null)
   }
@@ -53,10 +53,10 @@ fun withMemoryAllocator(
 
   if (blockResult.type == UNIT) {
     codeBuilder.add("%L", blockCodeBuilder.build())
-    return KtExpression.Unit
+    return Expression.Unit
   }
 
   val resultName = codeBuilder.newName(blockResult.nameHint)
   codeBuilder.add("val %N = %L", resultName, blockCodeBuilder.build())
-  return KtExpression.named(blockResult.type, resultName)
+  return Expression.named(blockResult.type, resultName)
 }

@@ -14,8 +14,7 @@ import dev.wasmo.brevity.kotlin.abi.AbiService
 import dev.wasmo.brevity.kotlin.abi.AbiWorld
 import dev.wasmo.brevity.kotlin.abi.WasmImportFunction
 import dev.wasmo.brevity.kotlin.encoders.IntegerType
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
+import dev.wasmo.brevity.kotlin.expressions.Expression
 import dev.wasmo.brevity.kotlin.generator.Symbols
 import dev.wasmo.brevity.kotlin.generator.importFunctionName
 import dev.wasmo.brevity.kotlin.generator.kotlinApi
@@ -55,33 +54,26 @@ object GuestPlatform : Platform {
   override fun lowerAddress(address: CodeBlock) =
     CodeBlock.of("%L.address.toInt()", address)
 
-  override fun getParent(world: AbiWorld): KtExpression {
-    return CodeBlockExpression(
-      type = world.apiClassName,
-      nameHint = "guest",
-      code = CodeBlock.of(
-        "%M",
-        MemberName(world.apiClassName.packageName, "guest_")
-      ),
-      immediate = true,
-    )
-  }
+  override fun getParent(world: AbiWorld) = Expression(
+    type = world.apiClassName,
+    nameHint = "guest",
+    code = CodeBlock.of("%M", MemberName(world.apiClassName.packageName, "guest_")),
+    immediate = true,
+  )
 
   override fun getParent(
     world: AbiWorld,
     service: AbiInterface,
-  ): KtExpression {
-    return CodeBlockExpression(
-      type = service.apiClassName,
-      nameHint = service.instanceName,
-      code = CodeBlock.of(
-        "%M.%N",
-        MemberName(world.apiClassName.packageName, "guest_"),
-        service.instanceName,
-      ),
-      immediate = true,
-    )
-  }
+  ) = Expression(
+    type = service.apiClassName,
+    nameHint = service.instanceName,
+    code = CodeBlock.of(
+      "%M.%N",
+      MemberName(world.apiClassName.packageName, "guest_"),
+      service.instanceName,
+    ),
+    immediate = true,
+  )
 
   context(codeBuilder: CodeBuilder)
   override fun loadString(address: CodeBlock, byteCount: CodeBlock): CodeBlock {
@@ -192,6 +184,7 @@ object GuestPlatform : Platform {
           id,
         )
       }
+
       Orientation.Import -> {
         return CodeBlock.of(
           "%L.getImportedResource<%T>(%L, ::%T)",

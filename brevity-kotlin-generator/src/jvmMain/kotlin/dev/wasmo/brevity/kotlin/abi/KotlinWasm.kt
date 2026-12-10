@@ -3,7 +3,7 @@ package dev.wasmo.brevity.kotlin.abi
 import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.MemberName
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
+import dev.wasmo.brevity.kotlin.expressions.Expression
 import dev.wasmo.brevity.kotlin.expressions.Computation
 import dev.wasmo.brevity.kotlin.generator.importFunctionName
 
@@ -12,7 +12,7 @@ class WasmImportFunction(
   private val abiFunction: AbiFunction,
 ) : Computation {
   context(codeBuilder: CodeBuilder)
-  override fun invoke(inputs: List<KtExpression>): KtExpression {
+  override fun invoke(inputs: List<Expression>): Expression {
     check(inputs.size == abiFunction.loweredParameterTypes.size)
 
     val resultValue = abiFunction.result.value
@@ -39,8 +39,8 @@ class WasmImportFunction(
     }
     codeBuilder.add("⇤)\n")
 
-    if (resultName == null || resultType == null) return KtExpression.Unit
+    if (resultName == null || resultType == null) return Expression.Unit
 
-    return KtExpression.named(resultType, resultName)
+    return Expression.named(resultType, resultName)
   }
 }

@@ -8,5 +8,5 @@ interface Computation {
    * be a regular function call, or an adapted function call like a lift or a lower.
    */
   context(codeBuilder: CodeBuilder)
-  operator fun invoke(inputs: List<KtExpression>): KtExpression
+  operator fun invoke(inputs: List<Expression>): Expression
 }

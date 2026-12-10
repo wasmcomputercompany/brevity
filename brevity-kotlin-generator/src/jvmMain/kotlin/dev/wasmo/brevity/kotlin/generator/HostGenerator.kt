@@ -28,7 +28,7 @@ import dev.wasmo.brevity.kotlin.code.CodeBuilder
 import dev.wasmo.brevity.kotlin.code.HostPlatform
 import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.encoders.valType
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
+import dev.wasmo.brevity.kotlin.expressions.Expression
 
 class HostGenerator(
   private val platformFunctionFactory: PlatformFunctionFactory,
@@ -415,7 +415,7 @@ class HostGenerator(
           ),
         ),
       )
-      val args = KtExpression.named(LONG_ARRAY, "args")
+      val args = Expression.named(LONG_ARRAY, "args")
       val result = function(listOf(args))
       codeBuilder.add("return@%T %L", Symbols.ChicoryRuntime.WasmFunctionHandle, result.code)
     }

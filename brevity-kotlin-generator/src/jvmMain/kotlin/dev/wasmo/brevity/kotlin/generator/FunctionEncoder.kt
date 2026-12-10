@@ -18,8 +18,7 @@ import dev.wasmo.brevity.kotlin.code.callBuilderLowerFlatIo
 import dev.wasmo.brevity.kotlin.code.localVariablesLowerFlatIo
 import dev.wasmo.brevity.kotlin.code.withMemoryAllocator
 import dev.wasmo.brevity.kotlin.encoders.CoreType
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
+import dev.wasmo.brevity.kotlin.expressions.Expression
 import dev.wasmo.brevity.kotlin.expressions.makeImmediate
 
 /**
@@ -49,9 +48,7 @@ class FunctionEncoder(
   )
 
   context(codeBuilder: CodeBuilder)
-  fun liftParameters(
-    p: Iterator<KtExpression>,
-  ): List<KtExpression> {
+  fun liftParameters(p: Iterator<Expression>): List<Expression> {
     val parameters = function.parameters
     val values = when (parameters) {
       is Parameters.Flattened -> parameters.parameters.map { flatParameter ->
@@ -70,8 +67,8 @@ class FunctionEncoder(
 
     check(parameters.parameters.size == values.size)
 
-    return parameters.parameters.zip(values).map { (flatParameter, value) ->
-      CodeBlockExpression(
+    return parameters.parameters.zip(values).map { [flatParameter, value] ->
+      Expression(
         type = flatParameter.type,
         nameHint = flatParameter.name,
         code = value,
@@ -81,9 +78,9 @@ class FunctionEncoder(
 
   context(codeBuilder: CodeBuilder)
   fun lowerParameters(
-    parameterValues: List<KtExpression>,
+    parameterValues: List<Expression>,
     memoryAllocator: MemoryAllocator?,
-  ): List<KtExpression> {
+  ): List<Expression> {
     return buildList {
       when (val parameters = function.parameters) {
         is Parameters.Flattened -> {
@@ -94,7 +91,7 @@ class FunctionEncoder(
             else -> localVariablesLowerFlatIo(parameters.parameters)
           }
 
-          for ((p, coreParameter) in parameters.parameters.withIndex()) {
+          for ([p, coreParameter] in parameters.parameters.withIndex()) {
             encoderContext.lowerFlat(
               encoder = coreParameter.encoder,
               memoryAllocator = memoryAllocator,
@@ -106,7 +103,7 @@ class FunctionEncoder(
           for (coreParameter in parameters.parameters) {
             for (spec in coreParameter.loweredSpecs) {
               add(
-                CodeBlockExpression(
+                Expression(
                   type = spec.type,
                   nameHint = spec.name,
                   code = callBuilder.take(),
@@ -122,10 +119,7 @@ class FunctionEncoder(
             parameters.addressSpec.name,
             memoryAllocator!!.allocate("%L", parameters.byteCount),
           )
-          val addressParameterValue = CodeBlock.of(
-            "%N",
-            parameters.addressSpec.name,
-          )
+          val addressParameterValue = CodeBlock.of("%N", parameters.addressSpec.name)
           context(encoderContext) {
             parameters.storeAll(
               memoryAllocator = memoryAllocator,
@@ -134,7 +128,7 @@ class FunctionEncoder(
             )
           }
           add(
-            CodeBlockExpression(
+            Expression(
               type = parameters.addressSpec.type,
               nameHint = parameters.addressSpec.name,
               code = codeBuilder.platform.lowerAddress(addressParameterValue),
@@ -152,7 +146,7 @@ class FunctionEncoder(
         )
         val pointer = CodeBlock.of("%N", result.parameter.name)
         add(
-          CodeBlockExpression(
+          Expression(
             type = result.parameter.type,
             nameHint = result.parameter.name,
             code = codeBuilder.platform.lowerAddress(pointer),
@@ -163,9 +157,7 @@ class FunctionEncoder(
   }
 
   context(codeBuilder: CodeBuilder)
-  fun liftPointerParameter(
-    p: Iterator<KtExpression>,
-  ): KtExpression? {
+  fun liftPointerParameter(p: Iterator<Expression>): Expression? {
     val result = function.result
     if (result !is Result.PointerParameter) return null
 
@@ -174,20 +166,18 @@ class FunctionEncoder(
       result.parameter.name,
       codeBuilder.platform.liftAddress(p.next().code),
     )
-    return KtExpression.named(codeBuilder.platform.addressType, result.parameter.name)
+    return Expression.named(codeBuilder.platform.addressType, result.parameter.name)
   }
 
   context(codeBuilder: CodeBuilder)
-  fun liftReceiver(
-    iterator: Iterator<Pair<AbiFunction.FlatParameter, KtExpression>>,
-  ): KtExpression {
+  fun liftReceiver(iterator: Iterator<Pair<AbiFunction.FlatParameter, Expression>>): Expression {
     val receiverValue = when (service) {
       is AbiWorld -> codeBuilder.platform.getParent(service)
       is AbiInterface -> codeBuilder.platform.getParent(encoderFunctionCollector.world, service)
       is AbiResource -> {
-        val (spec, value) = iterator.next()
+        val [spec, value] = iterator.next()
         check(spec is AbiFunction.FlatParameter.ResourceRep)
-        CodeBlockExpression(
+        Expression(
           type = service.apiClassName,
           nameHint = "receiver",
           code = context(encoderContext) {
@@ -206,9 +196,9 @@ class FunctionEncoder(
   }
 
   context(codeBuilder: CodeBuilder)
-  fun liftReturnValue(callResult: KtExpression): CodeBlock {
+  fun liftReturnValue(callResult: Expression): CodeBlock {
     return when (val result = function.result) {
-      Result.Void -> KtExpression.Unit.code
+      Result.Void -> Expression.Unit.code
       is Result.SingleCoreValueReturn -> encoderContext.liftFlat(
         result.value.encoder,
         listOf(callResult.code),
@@ -234,11 +224,11 @@ class FunctionEncoder(
 
   context(codeBuilder: CodeBuilder)
   fun lowerResult(
-    resultValue: KtExpression,
+    resultValue: Expression,
     pointerParameterValue: CodeBlock?,
-  ): KtExpression {
+  ): Expression {
     return when (val result = function.result) {
-      Result.Void -> KtExpression.Unit
+      Result.Void -> Expression.Unit
 
       is Result.SingleCoreValueReturn -> {
         withMemoryAllocator(
@@ -254,7 +244,7 @@ class FunctionEncoder(
             lowerFlatIo = callBuilder,
             value = resultValue.code,
           )
-          CodeBlockExpression(
+          Expression(
             type = result.value.encoder.coreTypes.single().kotlinCoreType,
             nameHint = "result",
             code = callBuilder.take(),
@@ -280,7 +270,7 @@ class FunctionEncoder(
             baseAddress = resultAddressValue,
             value = resultValue.code,
           )
-          CodeBlockExpression(
+          Expression(
             type = CoreType.Pointer.kotlinCoreType,
             nameHint = "resultAddress",
             code = codeBuilder.platform.lowerAddress(resultAddressValue),
@@ -298,7 +288,7 @@ class FunctionEncoder(
             baseAddress = pointerParameterValue!!,
             value = resultValue.code,
           )
-          KtExpression.Unit
+          Expression.Unit
         }
       }
 

@@ -6,15 +6,14 @@ import com.squareup.kotlinpoet.UNIT
 import dev.wasmo.brevity.kotlin.abi.AbiFunction.Result.PointerParameter
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
 import dev.wasmo.brevity.kotlin.code.withMemoryAllocator
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
-import dev.wasmo.brevity.kotlin.expressions.KtExpression
 import dev.wasmo.brevity.kotlin.expressions.Computation
+import dev.wasmo.brevity.kotlin.expressions.Expression
 import dev.wasmo.brevity.kotlin.generator.FunctionEncoder
 import dev.wasmo.brevity.kotlin.generator.Symbols
 
 context(codeBuilder: CodeBuilder)
 fun AbiLower(
-  resourceId: KtExpression?,
+  resourceId: Expression?,
   functionEncoder: FunctionEncoder,
 ): Computation = AbiLower(
   loweredFunction = codeBuilder.platform.createLowered(
@@ -27,7 +26,7 @@ fun AbiLower(
 
 private class AbiLower(
   private val loweredFunction: Computation,
-  private val resourceId: KtExpression?,
+  private val resourceId: Expression?,
   private val functionEncoder: FunctionEncoder,
 ) : Computation {
   init {
@@ -35,7 +34,7 @@ private class AbiLower(
   }
 
   context(codeBuilder: CodeBuilder)
-  override fun invoke(inputs: List<KtExpression>): KtExpression {
+  override fun invoke(inputs: List<Expression>): Expression {
     val abiFunction = functionEncoder.function
     return withMemoryAllocator(
       lowerAllocates = abiFunction.parameters.lowerAllocates
@@ -77,9 +76,9 @@ private class AbiLower(
   }
 
   context(codeBuilder: CodeBuilder)
-  private fun okResultOrThrow(loweredResult: CodeBlock): KtExpression {
+  private fun okResultOrThrow(loweredResult: CodeBlock): Expression {
     return when (val resultValue = functionEncoder.function.result.value) {
-      is AbiFunction.ResultValue.Identity -> CodeBlockExpression(
+      is AbiFunction.ResultValue.Identity -> Expression(
         type = resultValue.type,
         nameHint = "result",
         code = loweredResult,
@@ -100,15 +99,15 @@ private class AbiLower(
             )
           }
         }
-        KtExpression.named(resultValue.type, okResultName)
+        Expression.named(resultValue.type, okResultName)
       }
 
-      null -> KtExpression.Unit
+      null -> Expression.Unit
     }
   }
 
   context(codeBuilder: CodeBuilder)
-  private fun callLaunchTask(loweredParameterValues: List<KtExpression>): KtExpression {
+  private fun callLaunchTask(loweredParameterValues: List<Expression>): Expression {
     val resultValue = functionEncoder.function.result.value
     val resultName = resultValue?.let {
       codeBuilder.newName("result")
@@ -141,14 +140,9 @@ private class AbiLower(
 
       val callbackResult = callback(
         inputs = listOf(
-          CodeBlockExpression(
-            INT,
-            "eventCode",
-            CodeBlock.of("%N.code", eventName),
-            immediate = true,
-          ),
-          CodeBlockExpression(INT, "p1", CodeBlock.of("%N.p1", eventName), immediate = true),
-          CodeBlockExpression(INT, "p2", CodeBlock.of("%N.p2", eventName), immediate = true),
+          Expression(INT, "eventCode", CodeBlock.of("%N.code", eventName), immediate = true),
+          Expression(INT, "p1", CodeBlock.of("%N.p1", eventName), immediate = true),
+          Expression(INT, "p2", CodeBlock.of("%N.p2", eventName), immediate = true),
         ),
       )
       contextOf<CodeBuilder>().addStatement(
@@ -160,7 +154,7 @@ private class AbiLower(
     codeBuilder.add("⇤},\n")
     codeBuilder.add("⇤)\n")
 
-    if (resultName == null) return KtExpression.Unit
+    if (resultName == null) return Expression.Unit
 
     return okResultOrThrow(CodeBlock.of("%N", resultName))
   }
