@@ -87,8 +87,7 @@ internal class StreamBindingGenerator(
         context(codeBuilder) {
           val importFunction = WasmImportFunction(abiWorld, abiFunction)
           val returnValue = importFunction.call(
-            receiver = null,
-            parameters = abiFunction.parameters.liftedSpecs.map { it.valueExpression },
+            abiFunction.parameters.liftedSpecs.map { it.valueExpression },
           )
           val resultValue = abiFunction.result.value
           if (resultValue != null) {

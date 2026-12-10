@@ -62,8 +62,7 @@ class PlatformFunctionFactory(
             },
           )
           val returnValue = abiLower.call(
-            receiver = null,
-            parameters = abiFunction.parameters.liftedSpecs.map { it.valueExpression },
+            abiFunction.parameters.liftedSpecs.map { it.valueExpression },
           )
 
           codeBuilder.platform.afterLiftResult()

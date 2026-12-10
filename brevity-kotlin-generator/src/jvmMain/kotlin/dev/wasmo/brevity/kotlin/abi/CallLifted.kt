@@ -12,34 +12,26 @@ class CallLifted(
   private val functionEncoder: FunctionEncoder,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
+  override fun call(parameters: List<KtExpression>): KtExpression {
     return when (val resultValue = functionEncoder.function.result.value) {
       is AbiFunction.ResultValue.MappedException -> callLiftedCatching(
-        receiver = receiver,
         parameters = parameters,
         resultValue = resultValue,
       )
 
-      is AbiFunction.ResultValue.Identity, null -> callLifted(
-        receiver = receiver,
-        parameters = parameters,
-      )
+      is AbiFunction.ResultValue.Identity, null -> callLifted(parameters)
     }
   }
 
   context(codeBuilder: CodeBuilder)
   private fun callLiftedCatching(
-    receiver: KtExpression?,
     parameters: List<KtExpression>,
     resultValue: AbiFunction.ResultValue.MappedException,
   ): KtExpression {
     val resultName = codeBuilder.newName("result")
     val exceptionName = codeBuilder.newName("e")
     codeBuilder.beginControlFlow("val %N = try", resultName)
-    val liftedResult = callLifted(receiver, parameters).makeImmediate()
+    val liftedResult = callLifted(parameters).makeImmediate()
     codeBuilder.add(
       "%T.Ok<%T, %T>(%L)\n",
       Symbols.Brevity.Result,
@@ -65,12 +57,7 @@ class CallLifted(
   }
 
   context(codeBuilder: CodeBuilder)
-  fun callLifted(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  fun callLifted(parameters: List<KtExpression>): KtExpression {
     val abiFunction = functionEncoder.function
     val resultValue = abiFunction.result.value
     val resultName = when {

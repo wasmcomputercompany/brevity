@@ -12,15 +12,11 @@ class WasmImportFunction(
   private val abiFunction: AbiFunction,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
+  override fun call(parameters: List<KtExpression>): KtExpression {
     check(parameters.size == abiFunction.loweredParameterTypes.size)
 
     val resultValue = abiFunction.result.value
-    val (resultName, resultType) = when {
+    val [resultName, resultType] = when {
       abiFunction.isSubtask -> codeBuilder.newName("packedSubtaskResult") to INT
       abiFunction.result is AbiFunction.Result.PointerParameter -> null to null
       resultValue != null -> codeBuilder.newName("result") to resultValue.type

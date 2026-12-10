@@ -416,7 +416,7 @@ class HostGenerator(
         ),
       )
       val args = KtExpression.named(LONG_ARRAY, "args")
-      val result = function.call(null, listOf(args))
+      val result = function.call(listOf(args))
       codeBuilder.add("return@%T %L", Symbols.ChicoryRuntime.WasmFunctionHandle, result.code)
     }
 

@@ -24,11 +24,7 @@ class ChicoryImportFunction(
   private val abiLift: KtFunction,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
+  override fun call(parameters: List<KtExpression>): KtExpression {
     check(parameters.single().type == LONG_ARRAY)
 
     val array = parameters.single().makeImmediate()
@@ -42,7 +38,7 @@ class ChicoryImportFunction(
       )
     }
 
-    val resultValue = abiLift.call(null, coreValues).makeImmediate()
+    val resultValue = abiLift.call(coreValues).makeImmediate()
 
     if (abiFunction.loweredReturnType == null) {
       return CodeBlockExpression(
@@ -70,12 +66,7 @@ class ChicoryExportFunction(
   private val abiFunction: AbiFunction,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val arrayName = codeBuilder.newName("resultArray")
     val loweredReturnType = abiFunction.loweredReturnType
     if (loweredReturnType != null) {

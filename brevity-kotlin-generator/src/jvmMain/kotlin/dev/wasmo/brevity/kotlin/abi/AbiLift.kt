@@ -19,9 +19,7 @@ import dev.wasmo.brevity.kotlin.generator.TypeNamer
 import dev.wasmo.brevity.kotlin.generator.kotlinCoreType
 
 context(codeBuilder: CodeBuilder)
-fun AbiLift(
-  functionEncoder: FunctionEncoder,
-): KtFunction {
+fun AbiLift(functionEncoder: FunctionEncoder): KtFunction {
   return when (functionEncoder.function.name) {
     is FunctionName.ResourceNew -> AbiResourceNewLift(
       functionEncoder = functionEncoder,
@@ -80,22 +78,14 @@ private class AbiSyncLift(
   private val liftedFunction: KtFunction,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val p = parameters.iterator()
     val liftedParametersValues = functionEncoder.liftParameters(p).map { it.makeImmediate() }
     val liftedPointerParameterValue = functionEncoder.liftPointerParameter(p)?.makeImmediate()
     check(!p.hasNext()) { "unexpected parameter count" }
     codeBuilder.platform.afterLiftParameters()
 
-    val resultValue = liftedFunction.call(
-      null,
-      liftedParametersValues,
-    ).makeImmediate()
+    val resultValue = liftedFunction.call(liftedParametersValues).makeImmediate()
 
     return functionEncoder.lowerResult(resultValue, liftedPointerParameterValue?.code)
   }
@@ -105,12 +95,7 @@ private class AbiTaskReturnLift(
   private val functionEncoder: FunctionEncoder,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val p = parameters.iterator()
     val liftedParameterValues = functionEncoder.liftParameters(p).map { it.makeImmediate() }
     check(!p.hasNext()) { "unexpected parameter count" }
@@ -131,12 +116,7 @@ private class AbiResourceNewLift(
   private val functionEncoder: FunctionEncoder,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun call(parameters: List<KtExpression>): KtExpression {
     codeBuilder.platform.afterLiftParameters()
     val handleName = codeBuilder.newName("handle")
     val indexName = codeBuilder.newName("index")
@@ -163,11 +143,7 @@ private class AbiResourceDropLift(
   private val functionEncoder: FunctionEncoder,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
+  override fun call(parameters: List<KtExpression>): KtExpression {
     codeBuilder.platform.afterLiftParameters()
     codeBuilder.addStatement("// TODO: AbiResourceDropLift")
     return KtExpression.Unit
@@ -176,10 +152,7 @@ private class AbiResourceDropLift(
 
 private class AbiAsyncExportCallbackLift : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val packedAsyncResultName = codeBuilder.newName("packedAsyncResult")
     codeBuilder.addStatement(
       "val %N = %L.resumeTask(%T(%L, %L, %L))",
@@ -211,12 +184,7 @@ private class AbiLiftAsyncExport(
   }
 
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val p = parameters.iterator()
     val liftedParametersValues = functionEncoder.liftParameters(p).map { it.makeImmediate() }
     check(!p.hasNext()) { "unexpected parameter count" }
@@ -229,10 +197,7 @@ private class AbiLiftAsyncExport(
       codeBuilder.bridge,
       functionEncoder.function.kotlinName,
     ) {
-      val resultValue = liftedFunction.call(
-        null,
-        liftedParametersValues,
-      ).makeImmediate()
+      val resultValue = liftedFunction.call(liftedParametersValues).makeImmediate()
 
       val taskReturn = AbiLower(
         resourceId = null,
@@ -245,8 +210,7 @@ private class AbiLiftAsyncExport(
         ),
       )
       taskReturn.call(
-        receiver = null,
-        parameters = buildList {
+        buildList {
           if (result.value != null) {
             add(resultValue)
           }
@@ -273,12 +237,7 @@ private class AbiLiftAsyncImport(
   }
 
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val p = parameters.iterator()
     val liftedParametersValues = functionEncoder.liftParameters(p).map { it.makeImmediate() }
     val liftedPointerParameterValue = functionEncoder.liftPointerParameter(p)?.makeImmediate()
@@ -291,11 +250,7 @@ private class AbiLiftAsyncImport(
       packedSubtaskResultName,
       codeBuilder.bridge,
     ) {
-      val resultValue = liftedFunction.call(
-        null,
-        liftedParametersValues,
-      ).makeImmediate()
-
+      val resultValue = liftedFunction.call(liftedParametersValues).makeImmediate()
       functionEncoder.lowerResult(resultValue, liftedPointerParameterValue?.code)
     }
 
@@ -316,11 +271,7 @@ private class AbiStreamNewLift(
     get() = functionEncoder.streamBindingsCollector.typeNamer
 
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
+  override fun call(parameters: List<KtExpression>): KtExpression {
     codeBuilder.platform.afterLiftParameters()
 
     val streamName = codeBuilder.newName("stream")
@@ -351,12 +302,7 @@ private class AbiStreamIoLift(
   private val stream: AbiStream,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val streamName = codeBuilder.newName("stream")
     val streamType = when (functionName.op) {
       FunctionName.StreamOp.Read -> Symbols.Brevity.streamReceiver(stream.cardinality)
@@ -392,12 +338,7 @@ private class AbiStreamCancelLift(
   private val stream: AbiStream,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val streamName = codeBuilder.newName("stream")
     val streamType = when (functionName.op) {
       FunctionName.StreamOp.Read -> Symbols.Brevity.streamReceiver(stream.cardinality)
@@ -428,12 +369,7 @@ private class AbiStreamDropLift(
   private val stream: AbiStream,
 ) : KtFunction {
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
-    check(receiver == null)
-
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val streamName = codeBuilder.newName("stream")
     val streamType = when (functionName.op) {
       FunctionName.StreamOp.Read -> Symbols.Brevity.streamReceiver(stream.cardinality)

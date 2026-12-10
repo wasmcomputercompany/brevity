@@ -35,10 +35,7 @@ private class AbiLower(
   }
 
   context(codeBuilder: CodeBuilder)
-  override fun call(
-    receiver: KtExpression?,
-    parameters: List<KtExpression>,
-  ): KtExpression {
+  override fun call(parameters: List<KtExpression>): KtExpression {
     val abiFunction = functionEncoder.function
     return withMemoryAllocator(
       lowerAllocates = abiFunction.parameters.lowerAllocates
@@ -53,10 +50,10 @@ private class AbiLower(
       )
 
       if (functionEncoder.function.isTask) {
-        return@withMemoryAllocator callLaunchTask(loweredParameterValues, receiver)
+        return@withMemoryAllocator callLaunchTask(loweredParameterValues)
       }
 
-      val loweredResult = loweredFunction.call(receiver, loweredParameterValues)
+      val loweredResult = loweredFunction.call(loweredParameterValues)
       if (functionEncoder.function.isSubtask) {
         val taskName = contextOf<CodeBuilder>().newName("task")
         contextOf<CodeBuilder>().addStatement(
@@ -111,10 +108,7 @@ private class AbiLower(
   }
 
   context(codeBuilder: CodeBuilder)
-  private fun callLaunchTask(
-    loweredParameterValues: List<KtExpression>,
-    receiver: KtExpression?,
-  ): KtExpression {
+  private fun callLaunchTask(loweredParameterValues: List<KtExpression>): KtExpression {
     val resultValue = functionEncoder.function.result.value
     val resultName = resultValue?.let {
       codeBuilder.newName("result")
@@ -128,7 +122,7 @@ private class AbiLower(
     codeBuilder.add("name = %S,\n", functionEncoder.function.kotlinName)
     codeBuilder.add("execute = {⇥\n")
     codeBuilder.nameAllocatorScope {
-      val packedAsyncResult = loweredFunction.call(receiver, loweredParameterValues)
+      val packedAsyncResult = loweredFunction.call(loweredParameterValues)
       contextOf<CodeBuilder>().addStatement(
         "%T(%L.toUInt())",
         Symbols.Brevity.PackedAsyncResult,
@@ -146,7 +140,6 @@ private class AbiLower(
       )
 
       val callbackResult = callback.call(
-        receiver = receiver,
         parameters = listOf(
           CodeBlockExpression(
             INT,
