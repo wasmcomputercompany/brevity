@@ -4,6 +4,7 @@ import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.NameAllocator
 import com.squareup.kotlinpoet.ParameterSpec
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.UNIT
 import dev.wasmo.brevity.FunctionName
@@ -24,6 +25,7 @@ import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.encoders.Encoder
 import dev.wasmo.brevity.kotlin.encoders.EncoderFactory
 import dev.wasmo.brevity.kotlin.encoders.IntEncoder
+import dev.wasmo.brevity.kotlin.generator.Symbols
 import dev.wasmo.brevity.kotlin.generator.TypeMapper
 import dev.wasmo.brevity.kotlin.generator.cancelFunctionName
 import dev.wasmo.brevity.kotlin.generator.dropFunctionName
@@ -243,7 +245,13 @@ data class AbiFunction(
       val type: TypeName,
       val errorType: TypeName? = null,
       val exceptionTypeMapper: TypeMapper? = null,
-    )
+    ) {
+      val unmappedReturnType: TypeName
+        get() = when {
+          errorType != null -> Symbols.Brevity.Result.parameterizedBy(type, errorType)
+          else -> type
+        }
+    }
   }
 
   class Factory(

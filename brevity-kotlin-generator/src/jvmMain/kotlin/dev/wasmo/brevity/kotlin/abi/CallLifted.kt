@@ -23,7 +23,6 @@ class CallLifted(
     val exceptionTypeMapper = resultValue?.exceptionTypeMapper
     return when {
       exceptionTypeMapper != null -> callLiftedCatching(
-        codeBuilder = codeBuilder,
         receiver = receiver,
         parameters = parameters,
         resultType = resultValue.type,
@@ -31,12 +30,15 @@ class CallLifted(
         exceptionTypeMapper = resultValue.exceptionTypeMapper,
       )
 
-      else -> callLifted(receiver, parameters)
+      else -> callLifted(
+        receiver = receiver,
+        parameters = parameters,
+      )
     }
   }
 
+  context(codeBuilder: CodeBuilder)
   private fun callLiftedCatching(
-    codeBuilder: CodeBuilder,
     receiver: KtExpression?,
     parameters: List<KtExpression>,
     resultType: TypeName,
@@ -44,31 +46,29 @@ class CallLifted(
     exceptionTypeMapper: TypeMapper,
   ): KtExpression {
     val resultName = codeBuilder.newName("result")
-    context(codeBuilder) {
-      val exceptionName = codeBuilder.newName("e")
-      codeBuilder.beginControlFlow("val %N = try", resultName)
-      val liftedResult = callLifted(receiver, parameters).makeImmediate()
-      codeBuilder.add(
-        "%T.Ok<%T, %T>(%L)\n",
-        Symbols.Brevity.Result,
-        resultType,
-        errorType,
-        liftedResult.code,
-      )
-      codeBuilder.nextControlFlow(
-        "catch (%N: %T)",
-        exceptionName,
-        exceptionTypeMapper.type,
-      )
-      codeBuilder.add(
-        "%T.Error<%T, %T>(%L)\n",
-        Symbols.Brevity.Result,
-        resultType,
-        errorType,
-        exceptionTypeMapper.toWit(CodeBlock.of("%N", exceptionName)),
-      )
-      codeBuilder.endControlFlow()
-    }
+    val exceptionName = codeBuilder.newName("e")
+    codeBuilder.beginControlFlow("val %N = try", resultName)
+    val liftedResult = callLifted(receiver, parameters).makeImmediate()
+    codeBuilder.add(
+      "%T.Ok<%T, %T>(%L)\n",
+      Symbols.Brevity.Result,
+      resultType,
+      errorType,
+      liftedResult.code,
+    )
+    codeBuilder.nextControlFlow(
+      "catch (%N: %T)",
+      exceptionName,
+      exceptionTypeMapper.type,
+    )
+    codeBuilder.add(
+      "%T.Error<%T, %T>(%L)\n",
+      Symbols.Brevity.Result,
+      resultType,
+      errorType,
+      exceptionTypeMapper.toWit(CodeBlock.of("%N", exceptionName)),
+    )
+    codeBuilder.endControlFlow()
 
     return CodeBlockExpression(
       type = resultType,
