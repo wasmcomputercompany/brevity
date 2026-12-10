@@ -73,11 +73,44 @@ private class AbiLower(
         )
       }
 
-      CodeBlockExpression(
-        type = abiFunction.result.value?.type ?: UNIT,
-        nameHint = "result",
-        code = functionEncoder.liftReturnValue(loweredResult),
+      okResultOrThrow(
+        functionEncoder.liftReturnValue(loweredResult),
       )
+    }
+  }
+
+  context(codeBuilder: CodeBuilder)
+  private fun okResultOrThrow(loweredResult: CodeBlock): KtExpression {
+    return when (val resultValue = functionEncoder.function.result.value) {
+      is AbiFunction.ResultValue.Identity -> CodeBlockExpression(
+        type = resultValue.type,
+        nameHint = "result",
+        code = loweredResult,
+      )
+
+      is AbiFunction.ResultValue.MappedException -> {
+        val okResultName = codeBuilder.newName("okResult")
+        val resultName = codeBuilder.newName("result")
+        codeBuilder.addStatement("val %N = %L", resultName, loweredResult)
+        codeBuilder.controlFlow("val %N = when (%N)", okResultName, resultName) {
+          codeBuilder.controlFlow("is %T ->", Symbols.Brevity.ResultOk) {
+            codeBuilder.addStatement("%L", CodeBlock.of("%N.value", resultName))
+          }
+          codeBuilder.controlFlow("is %T ->", Symbols.Brevity.ResultError) {
+            codeBuilder.addStatement(
+              "throw %L",
+              resultValue.exceptionTypeMapper.fromWit(CodeBlock.of("%N.value", resultName)),
+            )
+          }
+        }
+        CodeBlockExpression(
+          type = resultValue.type,
+          nameHint = "okResult",
+          code = CodeBlock.of("%N", okResultName),
+        )
+      }
+
+      null -> KtExpression.Unit
     }
   }
 
@@ -91,7 +124,11 @@ private class AbiLower(
       codeBuilder.newName("result")
         .also { codeBuilder.add("val %N = ", it) }
     }
-    codeBuilder.add("%L.launchTask<%T>(⇥\n", codeBuilder.bridge, resultValue?.type ?: UNIT)
+    codeBuilder.add(
+      "%L.launchTask<%T>(⇥\n",
+      codeBuilder.bridge,
+      resultValue?.unmappedReturnType ?: UNIT,
+    )
     codeBuilder.add("name = %S,\n", functionEncoder.function.kotlinName)
     codeBuilder.add("execute = {⇥\n")
     codeBuilder.nameAllocatorScope {
@@ -115,7 +152,12 @@ private class AbiLower(
       val callbackResult = callback.call(
         receiver = receiver,
         parameters = listOf(
-          CodeBlockExpression(INT, "eventCode", CodeBlock.of("%N.code", eventName), immediate = true),
+          CodeBlockExpression(
+            INT,
+            "eventCode",
+            CodeBlock.of("%N.code", eventName),
+            immediate = true,
+          ),
           CodeBlockExpression(INT, "p1", CodeBlock.of("%N.p1", eventName), immediate = true),
           CodeBlockExpression(INT, "p2", CodeBlock.of("%N.p2", eventName), immediate = true),
         ),
@@ -131,10 +173,6 @@ private class AbiLower(
 
     if (resultName == null) return KtExpression.Unit
 
-    return CodeBlockExpression(
-      type = resultValue.type,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-    )
+    return okResultOrThrow(CodeBlock.of("%N", resultName))
   }
 }

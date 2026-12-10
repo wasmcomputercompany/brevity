@@ -4,7 +4,9 @@ import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.NameAllocator
 import com.squareup.kotlinpoet.ParameterSpec
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.UNIT
 import dev.wasmo.brevity.FunctionName
 import dev.wasmo.brevity.FunctionName.StreamOp
 import dev.wasmo.brevity.Identifier
@@ -23,6 +25,8 @@ import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.encoders.Encoder
 import dev.wasmo.brevity.kotlin.encoders.EncoderFactory
 import dev.wasmo.brevity.kotlin.encoders.IntEncoder
+import dev.wasmo.brevity.kotlin.generator.Symbols
+import dev.wasmo.brevity.kotlin.generator.TypeMapper
 import dev.wasmo.brevity.kotlin.generator.cancelFunctionName
 import dev.wasmo.brevity.kotlin.generator.dropFunctionName
 import dev.wasmo.brevity.kotlin.generator.ioFunctionName
@@ -202,27 +206,27 @@ data class AbiFunction(
 
   /** How the call result is transferred. */
   sealed interface Result {
-    val value: Value?
+    val value: ResultValue?
 
     /** The function does not return a value. */
     object Void : Result {
-      override val value: Value?
+      override val value: ResultValue?
         get() = null
     }
 
     /** Encode the result as a single core value and return it. */
     data class SingleCoreValueReturn(
-      override val value: Value,
+      override val value: ResultValue,
     ) : Result
 
     /** The callee allocates memory, writes the result there, and returns the address. */
     data class PointerReturn(
-      override val value: Value,
+      override val value: ResultValue,
     ) : Result
 
     /** The caller allocates memory, and passes the address as a parameter. */
     data class PointerParameter(
-      override val value: Value,
+      override val value: ResultValue,
       val parameter: ParameterSpec,
     ) : Result
 
@@ -231,14 +235,43 @@ data class AbiFunction(
      * `PackedAsyncResult`
      */
     data class CallTaskReturn(
-      override val value: Value?,
+      override val value: ResultValue?,
       val taskReturn: AbiFunction,
     ) : Result
+  }
 
-    data class Value(
-      val encoder: Encoder,
-      val type: TypeName,
-    )
+  sealed interface ResultValue {
+    /** Lifts and lowers to the value before any mapping is applied. */
+    val encoder: Encoder
+
+    /** The declared return type. */
+    val type: TypeName
+
+    /** The return type before any mapping is applied. */
+    val unmappedReturnType: TypeName
+
+    /** The function's Kotlin result is what is returned. */
+    data class Identity(
+      override val encoder: Encoder,
+      override val type: TypeName,
+    ) : ResultValue {
+      override val unmappedReturnType: TypeName
+        get() = type
+    }
+
+    /**
+     * The function returns `Result<ok, error>`, and that's mapped to a return value and thrown
+     * exception.
+     */
+    data class MappedException(
+      override val encoder: Encoder,
+      override val type: TypeName,
+      val errorType: TypeName,
+      val exceptionTypeMapper: TypeMapper,
+    ) : ResultValue {
+      override val unmappedReturnType: TypeName
+        get() = Symbols.Brevity.Result.parameterizedBy(type, errorType)
+    }
   }
 
   class Factory(
@@ -399,7 +432,7 @@ data class AbiFunction(
         name = name,
         kotlinIdentifier = irFunction.functionName.kotlinIdentifier,
         parameters = parameters(flatParameters, nameAllocator, name),
-        result = Result.SingleCoreValueReturn(Result.Value(IntEncoder, INT)),
+        result = Result.SingleCoreValueReturn(ResultValue.Identity(IntEncoder, INT)),
         orientation = Export,
         nameAllocator = nameAllocator,
       )
@@ -440,7 +473,7 @@ data class AbiFunction(
         flatParameter(WitTypeName.S32, Identifier("rep"), nameAllocator),
       )
       val result = Result.SingleCoreValueReturn(
-        Result.Value(
+        ResultValue.Identity(
           encoder = encoderFactory.get(WitTypeName.S32),
           type = kotlinMapper.get(WitTypeName.S32),
         ),
@@ -500,7 +533,7 @@ data class AbiFunction(
       val nameAllocator = NameAllocator()
       val flatParameters = listOf<FlatParameter>()
       val result = Result.SingleCoreValueReturn(
-        Result.Value(
+        ResultValue.Identity(
           encoder = encoderFactory.get(WitTypeName.S64),
           type = kotlinMapper.get(WitTypeName.S64),
         ),
@@ -526,7 +559,7 @@ data class AbiFunction(
         }
       }
       val result = Result.SingleCoreValueReturn(
-        Result.Value(
+        ResultValue.Identity(
           encoder = encoderFactory.get(WitTypeName.S32),
           type = kotlinMapper.get(WitTypeName.S32),
         ),
@@ -548,7 +581,7 @@ data class AbiFunction(
         flatParameter(WitTypeName.S32, Identifier("index"), nameAllocator),
       )
       val result = Result.SingleCoreValueReturn(
-        Result.Value(
+        ResultValue.Identity(
           encoder = encoderFactory.get(WitTypeName.S32),
           type = kotlinMapper.get(WitTypeName.S32),
         ),
@@ -640,13 +673,7 @@ data class AbiFunction(
       taskReturn: AbiFunction? = null,
     ): Result {
       val returnType = irFunction.returnType
-      val value = when {
-        returnType == null -> null
-        else -> Result.Value(
-          encoder = encoderFactory.get(returnType),
-          type = kotlinMapper.get(returnType),
-        )
-      }
+      val value = resultValue(returnType)
 
       if (taskReturn != null) {
         return Result.CallTaskReturn(value, taskReturn)
@@ -667,6 +694,29 @@ data class AbiFunction(
       )
     }
 
+    /** Returns the result type for [returnType], mapping types and exceptions. */
+    private fun resultValue(returnType: WitTypeName?): ResultValue? {
+      if (returnType == null) return null
+
+      val resultErrorType = (returnType as? WitTypeName.Result)?.error
+      if (resultErrorType != null) {
+        val exceptionMapper = kotlinMapper.exceptionMapper(resultErrorType)
+        if (exceptionMapper != null) {
+          return ResultValue.MappedException(
+            encoder = encoderFactory.get(returnType),
+            type = returnType.ok?.let { kotlinMapper.get(it) } ?: UNIT,
+            errorType = kotlinMapper.get(resultErrorType),
+            exceptionTypeMapper = exceptionMapper,
+          )
+        }
+      }
+
+      return ResultValue.Identity(
+        encoder = encoderFactory.get(returnType),
+        type = kotlinMapper.get(returnType),
+      )
+    }
+
     private fun documentation(
       value: IrFunction,
       parameters: List<FlatParameter>,
@@ -678,7 +728,7 @@ data class AbiFunction(
           append("\n\n")
         }
 
-        for ((index, parameter) in value.parameters.withIndex()) {
+        for ([index, parameter] in value.parameters.withIndex()) {
           val parameterDocumentation = parameter.documentation ?: continue
           append("@param ${parameters[index].name} ")
           append(parameterDocumentation.content.trimIndent().replace("\n", "\n  "))

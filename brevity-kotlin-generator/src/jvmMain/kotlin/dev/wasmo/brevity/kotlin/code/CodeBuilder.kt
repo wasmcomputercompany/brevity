@@ -45,6 +45,12 @@ class CodeBuilder(
     scopeStack += nameAllocator.copy()
   }
 
+  fun nextControlFlow(format: String, vararg args: Any?) {
+    scopeStack.removeLast()
+    code.nextControlFlow(format, *args)
+    scopeStack += nameAllocator.copy()
+  }
+
   fun endControlFlow() {
     code.endControlFlow()
     scopeStack.removeLast()

@@ -5,6 +5,7 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.SetProperty
 
 interface BrevityExtension {
   /**
@@ -28,6 +29,12 @@ interface BrevityExtension {
    * `wasi:clocks/types.duration@0.3.1` to `kotin.time.Duration`.
    */
   val customTypeMappings: MapProperty<String, String>
+
+  /**
+   * Maps a WIT type to a Kotlin exception. The type must be a fully-qualified WIT type name,
+   * like 'wasi:http/types.error-code@0.3.1'.
+   */
+  val exceptionTypes: SetProperty<String>
 
   fun publish(action: Action<in BrevityPublishExtension>)
 

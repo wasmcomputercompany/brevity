@@ -3,6 +3,7 @@ package dev.wasmo.brevity.kotlin.generator
 import com.squareup.kotlinpoet.ClassName
 import dev.wasmo.brevity.DeclarationIndex
 import dev.wasmo.brevity.IssueCollector
+import dev.wasmo.brevity.TypeName
 import dev.wasmo.brevity.collectNoIssuesOrThrow
 import dev.wasmo.brevity.io.IoWitPackageReader
 import dev.wasmo.brevity.io.validation.buildSymbolTable
@@ -54,6 +55,7 @@ class WitBridgeGenerator private constructor(
       irFilter: (List<IrWitPackage>) -> List<IrWitPackage> = { it },
       validations: List<Validation> = listOf(RecursionValidator()),
       customTypeMappings: Map<String, String> = mapOf(),
+      exceptionTypes: Set<String> = setOf(),
     ): WitBridgeGenerator? = with(issueCollector) {
 
       val packageReader = collectNoIssuesOrThrow { IoWitPackageReader(fileSystem) }
@@ -76,12 +78,8 @@ class WitBridgeGenerator private constructor(
       val declarationIndex = DeclarationIndex(irPackages)
 
       val kotlinMapper = KotlinMapper(
-        customTypeMappings = customTypeMappings.entries.associate { (key, value) ->
-          val typeName = declarationIndex.getDeclaredType(key)
-            ?: error("WIT type not found: '$key'")
-          val ktTypeName = ClassName.bestGuess(value)
-          typeName to ktTypeName
-        },
+        customTypeMappings = declarationIndex.createTypeMappings(customTypeMappings),
+        exceptionTypes = declarationIndex.exceptionTypes(exceptionTypes),
       )
       validations.forEach { it.validate(declarationIndex) }
       val apiFunctionFactory = ApiFunctionFactory()
@@ -243,4 +241,22 @@ class WitBridgeGenerator private constructor(
       )
     }
   }
+}
+
+private fun DeclarationIndex.createTypeMappings(
+  witToKotlin: Map<String, String>,
+): Map<TypeName.Declared, ClassName> {
+  return witToKotlin.entries.associate { (key, value) ->
+    val typeName = getDeclaredType(key)
+      ?: error("WIT type not found: '$key'")
+    typeName to ClassName.bestGuess(value)
+  }
+}
+
+private fun DeclarationIndex.exceptionTypes(
+  witTypeNames: Set<String>,
+): Set<TypeName.Declared> {
+  return witTypeNames
+    .map { getDeclaredType(it) ?: error("WIT type not found: '$it'") }
+    .toSet()
 }

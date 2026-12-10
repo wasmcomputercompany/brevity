@@ -7,6 +7,7 @@ import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.IgnoreEmptyDirectories
@@ -39,6 +40,9 @@ internal abstract class BrevityTask : DefaultTask() {
 
   @get:Input
   abstract val customTypeMappings: MapProperty<String, String>
+
+  @get:Input
+  abstract val exceptionTypes: SetProperty<String>
 
   @get:OutputDirectory
   internal abstract val outputKotlinCommonMain: DirectoryProperty
@@ -82,6 +86,10 @@ internal abstract class BrevityTask : DefaultTask() {
         for ((key, value) in customTypeMappings.get()) {
           add("--type")
           add("$key=$value")
+        }
+        for (exceptionType in exceptionTypes.get()) {
+          add("--exception")
+          add(exceptionType)
         }
       }
     }
