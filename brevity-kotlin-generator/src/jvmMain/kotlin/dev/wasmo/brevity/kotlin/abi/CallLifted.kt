@@ -2,7 +2,6 @@ package dev.wasmo.brevity.kotlin.abi
 
 import com.squareup.kotlinpoet.CodeBlock
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
-import dev.wasmo.brevity.kotlin.expressions.CodeBlockExpression
 import dev.wasmo.brevity.kotlin.expressions.KtExpression
 import dev.wasmo.brevity.kotlin.expressions.KtFunction
 import dev.wasmo.brevity.kotlin.expressions.makeImmediate
@@ -62,12 +61,7 @@ class CallLifted(
     )
     codeBuilder.endControlFlow()
 
-    return CodeBlockExpression(
-      type = resultValue.type,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-      immediate = true,
-    )
+    return KtExpression.named(resultValue.type, resultName)
   }
 
   context(codeBuilder: CodeBuilder)
@@ -111,11 +105,6 @@ class CallLifted(
 
     if (resultName == null || resultValue == null) return KtExpression.Unit
 
-    return CodeBlockExpression(
-      type = resultValue.type,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-      immediate = true,
-    )
+    return KtExpression.named(resultValue.type, resultName)
   }
 }

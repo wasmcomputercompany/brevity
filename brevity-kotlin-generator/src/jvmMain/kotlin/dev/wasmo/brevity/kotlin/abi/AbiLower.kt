@@ -103,11 +103,7 @@ private class AbiLower(
             )
           }
         }
-        CodeBlockExpression(
-          type = resultValue.type,
-          nameHint = "okResult",
-          code = CodeBlock.of("%N", okResultName),
-        )
+        KtExpression.named(resultValue.type, okResultName)
       }
 
       null -> KtExpression.Unit

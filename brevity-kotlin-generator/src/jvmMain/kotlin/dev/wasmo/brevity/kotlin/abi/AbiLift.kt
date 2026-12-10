@@ -342,11 +342,7 @@ private class AbiStreamNewLift(
       streamName,
       streamName,
     )
-    return CodeBlockExpression(
-      type = LONG,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-    )
+    return KtExpression.named(LONG, resultName)
   }
 }
 
@@ -387,11 +383,7 @@ private class AbiStreamIoLift(
       codeBuilder.add(", %L", parameters[2].code)
     }
     codeBuilder.add(")\n")
-    return CodeBlockExpression(
-      type = INT,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-    )
+    return KtExpression.named(INT, resultName)
   }
 }
 
@@ -427,11 +419,7 @@ private class AbiStreamCancelLift(
       streamName,
     )
 
-    return CodeBlockExpression(
-      type = INT,
-      nameHint = "result",
-      code = CodeBlock.of("%N", resultName),
-    )
+    return KtExpression.named(INT, resultName)
   }
 }
 

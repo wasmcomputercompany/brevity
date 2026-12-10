@@ -33,6 +33,16 @@ interface KtExpression {
       override val immediate: Boolean
         get() = true
     }
+
+    fun named(
+      type: KtTypeName,
+      name: String,
+    ) = CodeBlockExpression(
+      type = type,
+      nameHint = name,
+      code = CodeBlock.of("%N", name),
+      immediate = true,
+    )
   }
 }
 
@@ -50,18 +60,8 @@ fun KtExpression.makeImmediate(): KtExpression {
 
   val name = codeBuilder.newName(nameHint)
   codeBuilder.addStatement("val %N = %L", name, code)
-  return CodeBlockExpression(
-    type = type,
-    nameHint = nameHint,
-    code = CodeBlock.of("%N", name),
-    immediate = true,
-  )
+  return KtExpression.named(type, name)
 }
 
 val ParameterSpec.valueExpression: CodeBlockExpression
-  get() = CodeBlockExpression(
-    type = type,
-    nameHint = name,
-    code = CodeBlock.of("%N", name),
-    immediate = true,
-  )
+  get() = KtExpression.named(type, name)

@@ -56,12 +56,7 @@ object HostPlatform : Platform {
   override fun liftAddress(address: CodeBlock) = address
 
   override fun getParent(world: AbiWorld): KtExpression {
-    return CodeBlockExpression(
-      type = world.apiInterfaceName(Import),
-      nameHint = "host",
-      code = CodeBlock.of("%N", "host"),
-      immediate = true,
-    )
+    return KtExpression.named(world.apiInterfaceName(Import), "host")
   }
 
   override fun getParent(world: AbiWorld, service: AbiInterface): KtExpression {

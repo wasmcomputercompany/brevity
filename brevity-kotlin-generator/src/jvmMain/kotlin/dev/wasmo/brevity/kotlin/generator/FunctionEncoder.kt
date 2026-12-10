@@ -174,12 +174,7 @@ class FunctionEncoder(
       result.parameter.name,
       codeBuilder.platform.liftAddress(p.next().code),
     )
-    return CodeBlockExpression(
-      type = codeBuilder.platform.addressType,
-      nameHint = result.parameter.name,
-      code = CodeBlock.of("%N", result.parameter.name),
-      immediate = true,
-    )
+    return KtExpression.named(codeBuilder.platform.addressType, result.parameter.name)
   }
 
   context(codeBuilder: CodeBuilder)
