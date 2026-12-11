@@ -10,10 +10,9 @@ Our CI image prepares [Docker] with all this project's dependencies:
 
 * JDK
 * Gradle
-* NodeJS: to run Kotlin/Wasm tests
 * Rust: our reference platform for WebAssembly
 
-See the [Dockerfile](../../brevity-build/ci/Dockerfile).
+See the [Dockerfile](../../brevity-build/brevity-ci/Dockerfile).
 
 
 Building & Publishing Images
@@ -24,8 +23,8 @@ CI needs `amd64` images even though MacBooks run `aarch64`.
 ```bash
 $ export DOCKER_DEFAULT_PLATFORM=linux/amd64
 $ cd brevity-build/brevity-ci
-$ docker build -t wasmo/brevity-ci .
-$ docker push wasmo/brevity-ci
+$ docker build -t wasmo/brevity-ci . \
+    && docker push wasmo/brevity-ci
 ```
 
 After pushing an image, update the SHA256s so future builds will use this new image:
@@ -40,8 +39,8 @@ Rebuild the container if necessary.
 
 ```bash
 $ cd brevity-build/brevity-ci
-$ docker build -t wasmo/brevity-ci .
-$ docker push wasmo/brevity-ci
+$ docker build -t wasmo/brevity-ci . \
+   && docker push wasmo/brevity-ci
 ```
 
 Next run the build:

@@ -996,7 +996,7 @@ class WitFileReaderTest {
 
   @Test
   fun `toplevel items escaped should fail`() = collectNoIssuesOrThrow {
-    val e = assertFailsWith<WitException>() {
+    val e = assertFailsWith<WitException> {
       """
       |%package my:pkg;
       |}
@@ -1479,7 +1479,7 @@ class WitFileReaderTest {
 
   @Test
   fun `escape chars in nested package`() = collectNoIssuesOrThrow {
-    val e = assertFailsWith<WitException>() {
+    val e = assertFailsWith<WitException> {
       """
       |package local:a {
       |  /// Use the Wasi HTTP types.

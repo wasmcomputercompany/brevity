@@ -210,9 +210,7 @@ internal class WitFileReader(
     val documentation = source.takeDocumentation()
     val location = source.location
 
-    val identifier = source.readIdentifierOrKeyword()
-
-    return when (identifier){
+    return when (val identifier = source.readIdentifierOrKeyword()){
       Keyword.enum -> readEnum(documentation, gate, location)
       Keyword.flags -> readFlags(documentation, gate, location)
       Keyword.record -> readRecord(documentation, gate, location)
@@ -361,9 +359,7 @@ internal class WitFileReader(
         val functionDocumentation = source.takeDocumentation()
         val functionLocation = source.location
 
-        val identifier = source.readIdentifierOrKeyword()
-
-        when (identifier) {
+        when (val identifier = source.readIdentifierOrKeyword()) {
           Keyword.constructor -> {
             val parameters = readParameterList()
             source.skipWhitespace()

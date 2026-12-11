@@ -97,7 +97,7 @@ internal class RealBrevityBuildExtension(
 
         if (wasm) {
           wasmWasi {
-            nodejs()
+            wasmtime()
             compilations.configureEach {
               compileTaskProvider.configure {
                 compilerOptions {

@@ -5,12 +5,6 @@
 # https://www.apache.org/licenses/LICENSE-2.0
 # See https://github.com/gradle/docker-gradle/blob/master/jdk21-alpine/Dockerfile
 #
-# This file includes code from Node's Dockerfile
-# Copyright (c) 2015 Joyent, Inc.
-# Copyright (c) 2015 Node.js contributors
-# https://github.com/nodejs/docker-node/blob/main/LICENSE
-# See https://github.com/nodejs/docker-node/blob/main/26/alpine3.23/Dockerfile
-#
 # This file includes code from Rust's Dockerfile
 # Copyright (c) The Rust Project Contributors.
 # https://github.com/rust-lang/docker-rust/blob/master/LICENSE-APACHE
@@ -41,15 +35,16 @@ RUN set -o errexit -o nounset \
 # Rust.
 # https://releases.rs/
 RUN apk add --no-cache \
-        ca-certificates \
-        musl-dev \
-        gcc
+    ca-certificates \
+    musl-dev \
+    gcc
 ENV RUSTUP_HOME="/usr/local/rustup"
 ENV CARGO_HOME="/usr/local/cargo"
 ENV PATH="/usr/local/cargo/bin:$PATH"
 ENV RUST_VERSION="1.100.1"
-RUN set -eux; \
-    \
+ENV BINSTALL_DISABLE_TELEMETRY="true"
+RUN --mount=type=cache,target=/downloads,rw \
+    set -eux; \
     arch="$(apk --print-arch)"; \
     case "$arch" in \
         'x86_64') \
@@ -82,17 +77,34 @@ RUN set -eux; \
     rustup --version; \
     cargo --version; \
     rustc --version
+
 RUN echo "Adding Rust WebAssembly tools" \
     && rustup target add wasm32-wasip3 \
-    && cargo install --locked wasm-tools wkg \
-    \
-    && echo "Seeding the Rust cache" \
+    && cargo install \
+        wasm-tools \
+        wkg
+
+RUN echo "Seeding the Rust cache" \
     && cd /root/ \
     && cargo new sample_project \
     && cd /root/sample_project \
     && cargo add wit-bindgen \
     && cargo build --target=wasm32-wasip3 --release \
     && rm -rf /root/sample_project
+
+ENV WASMTIME_VERSION="51.0.1"
+RUN --mount=type=cache,target=/downloads,rw \
+    set -eux; \
+    arch="$(apk --print-arch)"; \
+    echo "Adding wasmtime" \
+    && if [ ! -e "/downloads/wasmtime-${arch}-${WASMTIME_VERSION}.tar.xz" ]; then \
+          echo "Downloading wasmtime ${arch} ${WASMTIME_VERSION}" ; \
+          curl --fail --silent --show-error --location --output "/downloads/wasmtime-${arch}-${WASMTIME_VERSION}.tar.xz" "https://github.com/bytecodealliance/wasmtime/releases/download/v${WASMTIME_VERSION}/wasmtime-v${WASMTIME_VERSION}-${arch}-musl.tar.xz" ; \
+       fi \
+    && tar xvf "/downloads/wasmtime-${arch}-${WASMTIME_VERSION}.tar.xz" \
+    && mv "wasmtime-v${WASMTIME_VERSION}-${arch}-musl/wasmtime" "/usr/local/cargo/bin/wasmtime" \
+    && rm -rf "wasmtime-*" \
+    && chmod +x /usr/local/cargo/bin/wasmtime
 
 # Gradle.
 # https://gradle.org/releases/
@@ -130,41 +142,6 @@ RUN set -o errexit -o nounset \
     && echo "Testing Gradle installation" \
     && gradle --stacktrace --debug --version
 USER root
-
-# Node.
-ENV NODE_VERSION="26.13.0"
-RUN --mount=type=cache,target=/downloads,rw \
-    set -o errexit -o nounset \
-    \
-    && alpineArch="$(apk --print-arch)" \
-    && case "${alpineArch##*-}" in \
-        x86_64) \
-            export ARCH='x64'; \
-            export OPENSSL_ARCH=linux-'x86_64'; \
-            export NODE_DOWNLOAD_SHA256='22d5be50b7a52a49b4e30e3349a24a5753e3c8b401d0f7a404019dbd4c39216c'; \
-            ;; \
-        aarch64) \
-            export ARCH='arm64'; \
-            export OPENSSL_ARCH='linux-aarch64'; \
-            export NODE_DOWNLOAD_SHA256='846b6ac7330a6ca4b89bc53e8540a0b13c0ab513c2cdad4b7e184503bf83c0db'; \
-            ;; \
-        *) ;; \
-        esac \
-    && if [ ! -e "/downloads/node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz" ]; then \
-          echo "Downloading node $NODE_VERSION $ARCH" ; \
-          curl --fail --silent --show-error --location --output "/downloads/node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz" --compressed "https://unofficial-builds.nodejs.org/download/release/v$NODE_VERSION/node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz" ; \
-       fi \
-    && echo "Checking Node download hash" \
-    && echo "$NODE_DOWNLOAD_SHA256 /downloads/node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz" | sha256sum -c - \
-    \
-    && echo "Installing Node" \
-    && tar -xJf "/downloads/node-v$NODE_VERSION-linux-$ARCH-musl.tar.xz" -C /usr/local --strip-components=1 --no-same-owner \
-    && ln -s /usr/local/bin/node /usr/local/bin/nodejs \
-    # Remove unused OpenSSL headers to save ~34MB. See this NodeJS issue: https://github.com/nodejs/node/issues/46451
-    && find /usr/local/include/node/openssl/archs -mindepth 1 -maxdepth 1 ! -name "$OPENSSL_ARCH" -exec rm -rf {} \; \
-    && node --version \
-    && npm --version \
-    && rm -rf /tmp/*
 
 # Kotlin toolchain.
 # We run '--version' because it downloads its dependencies on the first run.

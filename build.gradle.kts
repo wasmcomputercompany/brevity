@@ -1,7 +1,8 @@
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import com.vanniktech.maven.publish.MavenPublishBasePlugin
-import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
-import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.targets.wasm.wasmtime.WasmtimeEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.wasmtime.WasmtimePlugin
 
 plugins {
   alias(libs.plugins.kotlin.multiplatform).apply(false)
@@ -62,14 +63,11 @@ allprojects {
     }
   }
 
-  // Don't download Node in CI, it's available in our Docker image.
-  project.plugins.withType<NodeJsPlugin> {
-    project.the<NodeJsEnvSpec>().apply {
-      if (project.findProperty("brevity.build.environment") == "ci") {
-        download = false
-        command.set("/usr/local/bin/node")
-      }
-      version = "26.13.0"
-    }
+  // Don't download wasmtime. We require it on the $PATH.
+  @OptIn(ExperimentalWasmDsl::class)
+  project.plugins.withType<WasmtimePlugin> {
+    val wasmtimeEnvSpec = project.the<WasmtimeEnvSpec>()
+    wasmtimeEnvSpec.download.set(false)
+    wasmtimeEnvSpec.command.set("wasmtime")
   }
 }

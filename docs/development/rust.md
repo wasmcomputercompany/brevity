@@ -8,51 +8,44 @@ Rust
 
 The Rust folks recommend installing via [rustup] and not homebrew.
 
-Configure Brevity’s default Rust version:
+Install Brevity’s required Rust release, targets, and tools:
 
 ```bash
 $ rustup install 1.100.1
 $ rustup override set 1.100.1-aarch64-apple-darwin
+$ rustup target add wasm32-wasip3
+$ cargo install \
+    cargo-expand \
+    wasm-tools \
+    wasmtime-cli \
+    wkg
 ```
+
+Cargo Expand
+============
 
 Debug Rust with `cargo-expand`.
-
-```bash
-$ cargo install cargo-expand
-```
 
 ```bash
 $ cargo expand
 ```
 
-Web Assembly Target
--------------------
-
-Once you've set up `rustup`, add a target to build `.wasm` files.
-
-```bash
-$ rustup target add wasm32-wasip3
-```
-
 wasm-tools
-----------
+==========
 
-You'll need [wasm-tools] to process generated `.wasm` files.
+We use [wasm-tools] to process generated `.wasm` files.
 
-```bash
-$ cargo install wasm-tools
-```
+wasmtime
+========
+
+We use [wasmtime] to execute Brevity's WebAssembly tests.
 
 wkg
----
-Brevity requires [wkg] to fetch WASI `.wit` files.
+===
 
-```bash
-$ cargo install wkg
-```
-
-[wkg]: https://github.com/bytecodealliance/wasm-pkg-tools
+We use [wkg] to fetch and publish `.wit` files.
 
 [rustup]: https://rust-lang.org/tools/install/
-
-[wasm-tools]: https://github.com/bytecodealliance/wasm-tools
+[wasm-tools]: https://github.com/bytecodealliance/wasm-tools/
+[wasmtime]: https://github.com/bytecodealliance/wasmtime/
+[wkg]: https://github.com/bytecodealliance/wasm-pkg-tools/
