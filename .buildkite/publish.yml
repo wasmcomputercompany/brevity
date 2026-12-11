@@ -5,7 +5,7 @@ steps:
       - "gradle -Pbrevity.release=true publishAndReleaseToMavenCentral"
     plugins:
       - docker#v5.13.0:
-          image: wasmo/brevity-ci@sha256:fb99ae5cd3bdcf61991b8bda39b7fa054b41d57baab84f25bee30aedc4ecfcb7
+          image: wasmo/brevity-ci@sha256:209954f95416691aa66503fd71fb622e03299a4433254fc7749eb5d09aa8cde3
           run: ci-build
           environment:
             - "ORG_GRADLE_PROJECT_mavenCentralUsername"
