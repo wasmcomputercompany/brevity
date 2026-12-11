@@ -80,9 +80,7 @@ RUN --mount=type=cache,target=/downloads,rw \
 
 RUN echo "Adding Rust WebAssembly tools" \
     && rustup target add wasm32-wasip3 \
-    && cargo install \
-        wasm-tools \
-        wkg
+    && cargo install wkg
 
 RUN echo "Seeding the Rust cache" \
     && cd /root/ \
@@ -92,6 +90,8 @@ RUN echo "Seeding the Rust cache" \
     && cargo build --target=wasm32-wasip3 --release \
     && rm -rf /root/sample_project
 
+# wasmtime
+# https://github.com/bytecodealliance/wasmtime/releases
 ENV WASMTIME_VERSION="51.0.1"
 RUN --mount=type=cache,target=/downloads,rw \
     set -eux; \
@@ -103,8 +103,24 @@ RUN --mount=type=cache,target=/downloads,rw \
        fi \
     && tar xvf "/downloads/wasmtime-${arch}-${WASMTIME_VERSION}.tar.xz" \
     && mv "wasmtime-v${WASMTIME_VERSION}-${arch}-musl/wasmtime" "/usr/local/cargo/bin/wasmtime" \
-    && rm -rf "wasmtime-*" \
+    && rm -rf "wasmtime-v${WASMTIME_VERSION}-${arch}-musl" \
     && chmod +x /usr/local/cargo/bin/wasmtime
+
+# wasm-tools
+# https://github.com/bytecodealliance/wasm-tools/releases
+ENV WASM_TOOLS_VERSION="1.264.0"
+RUN --mount=type=cache,target=/downloads,rw \
+    set -eux; \
+    arch="$(apk --print-arch)"; \
+    echo "Adding wasm-tools" \
+    && if [ ! -e "/downloads/wasm-tools-${arch}-${WASM_TOOLS_VERSION}.tar.gz" ]; then \
+          echo "Downloading wasm-tools ${arch} ${WASM_TOOLS_VERSION}" ; \
+          curl --fail --silent --show-error --location --output "/downloads/wasm-tools-${arch}-${WASM_TOOLS_VERSION}.tar.gz" "https://github.com/bytecodealliance/wasm-tools/releases/download/v${WASM_TOOLS_VERSION}/wasm-tools-${WASM_TOOLS_VERSION}-${arch}-musl.tar.gz" ; \
+       fi \
+    && tar xvf "/downloads/wasm-tools-${arch}-${WASM_TOOLS_VERSION}.tar.gz" \
+    && mv "wasm-tools-${WASM_TOOLS_VERSION}-${arch}-musl/wasm-tools" "/usr/local/cargo/bin/wasm-tools" \
+    && rm -rf "wasm-tools-${WASM_TOOLS_VERSION}-${arch}-musl" \
+    && chmod +x /usr/local/cargo/bin/wasm-tools
 
 # Gradle.
 # https://gradle.org/releases/
@@ -145,7 +161,7 @@ USER root
 
 # Kotlin toolchain.
 # We run '--version' because it downloads its dependencies on the first run.
-ENV KOTLIN_CLI_VERSION="0.14.1"
+ENV KOTLIN_CLI_VERSION="0.15.0"
 ENV KOTLIN_CLI_HOME="/root/.local/bin"
 ENV KOTLIN_CLI_JAVA_HOME="$JAVA_HOME"
 ENV KOTLIN_CLI_NO_WELCOME_BANNER="1"
