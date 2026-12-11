@@ -12,7 +12,7 @@ Our CI image prepares [Docker] with all this project's dependencies:
 * Gradle
 * Rust: our reference platform for WebAssembly
 
-See the [Dockerfile](../../brevity-build/ci/Dockerfile).
+See the [Dockerfile](../../brevity-build/brevity-ci/Dockerfile).
 
 
 Building & Publishing Images

@@ -76,30 +76,35 @@ RUN --mount=type=cache,target=/downloads,rw \
     \
     rustup --version; \
     cargo --version; \
-    rustc --version \
-    \
-    echo "Adding cargo binstall" \
-    && if [ ! -e "/downloads/binstall-${arch}.tgz" ]; then \
-          echo "Downloading binstall ${arch}" ; \
-          curl --fail --silent --show-error --location --output "/downloads/binstall.tgz" "https://github.com/cargo-bins/cargo-binstall/releases/latest/download/cargo-binstall-${arch}-unknown-linux-musl.tgz" ; \
-       fi \
-    && cd /usr/local/cargo/bin \
-    && tar xvf /downloads/binstall.tgz \
-    && cd / \
-    && chmod +x /usr/local/cargo/bin/cargo-binstall
+    rustc --version
+
 RUN echo "Adding Rust WebAssembly tools" \
     && rustup target add wasm32-wasip3 \
-    && cargo binstall \
+    && cargo install \
         wasm-tools \
-        wasmtime-cli \
-        wkg \
-    && echo "Seeding the Rust cache" \
+        wkg
+
+RUN echo "Seeding the Rust cache" \
     && cd /root/ \
     && cargo new sample_project \
     && cd /root/sample_project \
     && cargo add wit-bindgen \
     && cargo build --target=wasm32-wasip3 --release \
     && rm -rf /root/sample_project
+
+ENV WASMTIME_VERSION="51.0.1"
+RUN --mount=type=cache,target=/downloads,rw \
+    set -eux; \
+    arch="$(apk --print-arch)"; \
+    echo "Adding wasmtime" \
+    && if [ ! -e "/downloads/wasmtime-${arch}-${WASMTIME_VERSION}.tar.xz" ]; then \
+          echo "Downloading wasmtime ${arch} ${WASMTIME_VERSION}" ; \
+          curl --fail --silent --show-error --location --output "/downloads/wasmtime-${arch}-${WASMTIME_VERSION}.tar.xz" "https://github.com/bytecodealliance/wasmtime/releases/download/v${WASMTIME_VERSION}/wasmtime-v${WASMTIME_VERSION}-${arch}-musl.tar.xz" ; \
+       fi \
+    && tar xvf "/downloads/wasmtime-${arch}-${WASMTIME_VERSION}.tar.xz" \
+    && mv "wasmtime-v${WASMTIME_VERSION}-${arch}-musl/wasmtime" "/usr/local/cargo/bin/wasmtime" \
+    && rm -rf "wasmtime-*" \
+    && chmod +x /usr/local/cargo/bin/wasmtime
 
 # Gradle.
 # https://gradle.org/releases/

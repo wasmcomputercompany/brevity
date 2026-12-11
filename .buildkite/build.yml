@@ -5,7 +5,7 @@ steps:
       - "gradle check"
     plugins:
       - docker#v5.13.0:
-          image: wasmo/brevity-ci@sha256:209954f95416691aa66503fd71fb622e03299a4433254fc7749eb5d09aa8cde3
+          image: wasmo/brevity-ci@sha256:7a3f0cac299b21b7d971d36e060e0372e0242fdd1115d43d703944ef1d1f20e4
           run: ci-build
           environment:
             - "BUILDKITE_ANALYTICS_TOKEN"
