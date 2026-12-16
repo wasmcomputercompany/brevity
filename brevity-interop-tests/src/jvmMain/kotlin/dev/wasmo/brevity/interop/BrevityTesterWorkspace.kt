@@ -166,6 +166,7 @@ class BrevityTesterWorkspace(
           |[libraries]
           |assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }
           |brevity = { module = "dev.wasmo.brevity:brevity", version.ref = "brevity" }
+          |brevity-testing = { module = "dev.wasmo.brevity:brevity-testing", version.ref = "brevity" }
           |brevity-wasi = { module = "dev.wasmo.brevity:brevity-wasi", version.ref = "brevity" }
           |brevity-wasi-p1 = { module = "dev.wasmo.brevity:brevity-wasi-p1", version.ref = "brevity" }
           |brevity-wasi-p2 = { module = "dev.wasmo.brevity:brevity-wasi-p2", version.ref = "brevity" }

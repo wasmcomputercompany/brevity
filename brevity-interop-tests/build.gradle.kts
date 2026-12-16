@@ -31,6 +31,7 @@ kotlin {
 // the tests read a synced copy where artifacts with unchanged bytes keep their mtimes.
 val publishTestingArtifacts = listOf(
   ":brevity",
+  ":brevity-testing",
   ":wasi:brevity-wasi",
   ":wasi:brevity-wasi-p1",
   ":wasi:brevity-wasi-p2",

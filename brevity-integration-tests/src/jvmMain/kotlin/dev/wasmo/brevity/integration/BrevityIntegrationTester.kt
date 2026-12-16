@@ -1,5 +1,7 @@
 package dev.wasmo.brevity.integration
 
+import dev.wasmo.brevity.HostThread
+import dev.wasmo.brevity.testing.TestHostThread
 import dev.wasmo.brevity.WasmInstance
 import dev.wasmo.brevity.wasi.p1.wasiP1World
 import dev.wasmo.brevity.wasi.p2.RealWasiP2Host
@@ -16,6 +18,7 @@ import wit.wasmo.testing.WasmoTesting
 import wit.wasmo.testing.World
 
 class BrevityIntegrationTester private constructor(
+  hostThread: HostThread,
   wasiP2HostFactory: (WasiP2Imports.Guest) -> WasiP2Imports.Host,
   wasiP3HostFactory: (WasiP3Imports.Guest) -> WasiP3Imports.Host,
 ) {
@@ -28,6 +31,7 @@ class BrevityIntegrationTester private constructor(
   val wasiP1 = FakeWasi()
 
   val wasmInstance = WasmInstance(
+    hostThread = hostThread,
     path = kotlinWasmPath,
     worlds = listOf(
       wasiP1World { wasiP1 },
@@ -51,8 +55,9 @@ class BrevityIntegrationTester private constructor(
         RealWasiP3Host(scope, ioDispatcher)
       },
     ) = BrevityIntegrationTester(
-      wasiP2HostFactory,
-      wasiP3HostFactory,
+      hostThread = TestHostThread(),
+      wasiP2HostFactory = wasiP2HostFactory,
+      wasiP3HostFactory = wasiP3HostFactory,
     )
   }
 }

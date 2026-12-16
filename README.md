@@ -21,6 +21,7 @@ This project contains documentation and specifications copyrighted by the
 * **brevity-interop-tests**: executes generated API stubs on the [Chicory] runtime, using
   both Kotlin and Rust as guest languages.
 * **brevity-kotlin-generator**: uses parsed `.wit` files to generate `.kt` files.
+* **brevity-testing**: Test facets for testing code that uses Brevity.
 * **brevity-wit**: Parses and models `.wit` files.
 * **brevity-wit-testing**: test facets for our own internal testing of `brevity-wit`.
 * **sample**: Sample project to exercise brevity gradle functionality.

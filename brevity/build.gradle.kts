@@ -21,5 +21,11 @@ kotlin {
         api(libs.chicory.runtime)
       }
     }
+    jvmTest {
+      dependencies {
+        api(projects.brevityTesting)
+        api(libs.kotlinx.coroutines.test)
+      }
+    }
   }
 }

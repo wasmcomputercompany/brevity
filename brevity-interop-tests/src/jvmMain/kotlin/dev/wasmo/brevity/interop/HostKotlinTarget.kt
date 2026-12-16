@@ -32,10 +32,12 @@ class HostKotlinTarget(
       |
       |import assertk.assertThat
       |import assertk.assertions.isEqualTo
+      |import dev.wasmo.brevity.HostThread
       |import dev.wasmo.brevity.Stream
       |import dev.wasmo.brevity.WasmInstance
       |import dev.wasmo.brevity.WasmTask
       |import dev.wasmo.brevity.integration.isEqualTo
+      |import dev.wasmo.brevity.testing.TestHostThread
       |import dev.wasmo.brevity.trySend
       |import dev.wasmo.brevity.wasi.p1.RealWasiP1Host
       |import dev.wasmo.brevity.wasi.p1.wasiP1World
@@ -144,6 +146,7 @@ class HostKotlinTarget(
       |
       |fun main(vararg args: String) = runTest {
       |  val wasmInstance = WasmInstance(
+      |    hostThread = TestHostThread(),
       |    path = args[0].toPath(),
       |    worlds = listOf(
       |      wasiP1World { RealWasiP1Host() },

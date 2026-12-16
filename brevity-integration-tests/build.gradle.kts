@@ -22,6 +22,7 @@ kotlin {
         implementation(libs.kotlinx.coroutines.core)
         implementation(libs.kotlinx.coroutines.test)
         implementation(projects.brevity)
+        implementation(projects.brevityTesting)
         implementation(projects.wasi.brevityWasiP3)
       }
     }
