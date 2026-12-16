@@ -1,8 +1,8 @@
 package dev.wasmo.brevity.integration
 
 import dev.wasmo.brevity.HostThread
-import dev.wasmo.brevity.testing.TestHostThread
 import dev.wasmo.brevity.WasmInstance
+import dev.wasmo.brevity.testing.TestHostThread
 import dev.wasmo.brevity.wasi.p1.wasiP1World
 import dev.wasmo.brevity.wasi.p2.RealWasiP2Host
 import dev.wasmo.brevity.wasi.p2.wasiP2World
@@ -47,6 +47,7 @@ class BrevityIntegrationTester private constructor(
   companion object {
     context(scope: TestScope)
     operator fun invoke(
+      hostThread: HostThread = TestHostThread(),
       ioDispatcher: CoroutineContext = Dispatchers.IO,
       wasiP2HostFactory: (WasiP2Imports.Guest) -> WasiP2Imports.Host = {
         RealWasiP2Host()
@@ -55,7 +56,7 @@ class BrevityIntegrationTester private constructor(
         RealWasiP3Host(scope, ioDispatcher)
       },
     ) = BrevityIntegrationTester(
-      hostThread = TestHostThread(),
+      hostThread = hostThread,
       wasiP2HostFactory = wasiP2HostFactory,
       wasiP3HostFactory = wasiP3HostFactory,
     )
