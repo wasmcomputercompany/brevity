@@ -20,7 +20,7 @@ kotlin {
     jvmTest {
       dependencies {
         implementation(libs.okio.fakefilesystem)
-        implementation(projects.brevityTesting)
+        implementation(projects.brevityWitTesting)
       }
     }
   }

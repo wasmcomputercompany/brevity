@@ -14,7 +14,6 @@ kotlin {
         implementation(libs.kotlinpoet)
         implementation(libs.okio)
         implementation(libs.okio.fakefilesystem)
-        implementation(projects.brevity)
         implementation(projects.brevityWit)
         implementation(projects.brevityKotlinGenerator)
       }
