@@ -55,7 +55,7 @@ class WasmInstance private constructor(
       return invoke(hostThread, wasmModule, name, worlds)
     }
 
-    fun invoke(
+    operator fun invoke(
       hostThread: HostThread,
       wasmModule: WasmModule,
       name: String = "name",

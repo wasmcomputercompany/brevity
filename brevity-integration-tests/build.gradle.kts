@@ -22,12 +22,12 @@ kotlin {
         implementation(libs.kotlinx.coroutines.core)
         implementation(libs.kotlinx.coroutines.test)
         implementation(projects.brevity)
-        implementation(projects.brevityTesting)
         implementation(projects.wasi.brevityWasiP3)
       }
     }
     jvmMain {
       dependencies {
+        implementation(projects.brevityTesting)
         implementation(projects.wasi.brevityWasi)
         implementation(projects.wasi.brevityWasiP1)
         implementation(projects.wasi.brevityWasiP2)

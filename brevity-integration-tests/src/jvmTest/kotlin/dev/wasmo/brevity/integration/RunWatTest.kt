@@ -5,6 +5,7 @@ import assertk.assertions.containsExactly
 import com.dylibso.chicory.wabt.Wat2Wasm
 import com.dylibso.chicory.wasm.Parser
 import dev.wasmo.brevity.WasmInstance
+import dev.wasmo.brevity.testing.TestHostThread
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
 
@@ -12,7 +13,8 @@ class RunWatTest {
   @Test
   fun `run wat`() = runTest {
     val wasmInstance = WasmInstance(
-      Parser.parse(
+      hostThread = TestHostThread(),
+      wasmModule = Parser.parse(
         Wat2Wasm.parse(
           """
           (module
