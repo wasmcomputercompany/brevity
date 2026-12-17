@@ -4,6 +4,7 @@ import com.dylibso.chicory.runtime.ExportFunction
 import com.dylibso.chicory.runtime.Instance
 import com.dylibso.chicory.runtime.Memory
 import com.dylibso.chicory.wasm.InvalidException
+import dev.wasmo.brevity.HostThread
 import dev.wasmo.brevity.Resource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.currentCoroutineContext
@@ -11,7 +12,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 @BrevityInternalApi
-class HostBridge {
+class HostBridge(
+  val hostThread: HostThread,
+) {
   private val repToExportedResource = mutableMapOf<Int, Resource>()
   private val repToImportedResource = mutableMapOf<Int, Resource>()
   private var nextTaskId = 1_000_000
@@ -105,6 +108,7 @@ class HostBridge {
     execute: () -> PackedAsyncResult,
     callback: (Event) -> PackedAsyncResult,
   ): T {
+    hostThread.check()
     val coroutineContext = currentCoroutineContext()
     return suspendCancellableCoroutine { continuation ->
       val rootTask = RootTask(

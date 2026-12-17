@@ -16,6 +16,7 @@ import okio.FileSystem
 import okio.Path
 
 class WasmInstance private constructor(
+  val hostThread: HostThread,
   val store: Store,
   val wasmModule: WasmModule,
   val instance: Instance,
@@ -42,6 +43,7 @@ class WasmInstance private constructor(
 
   companion object {
     operator fun invoke(
+      hostThread: HostThread,
       fileSystem: FileSystem = FileSystem.SYSTEM,
       path: Path,
       name: String = "name",
@@ -50,18 +52,20 @@ class WasmInstance private constructor(
       val wasmModule = fileSystem.read(path) {
         Parser.parse(readByteArray())
       }
-      return invoke(wasmModule, name, worlds)
+      return invoke(hostThread, wasmModule, name, worlds)
     }
 
     operator fun invoke(
+      hostThread: HostThread,
       wasmModule: WasmModule,
       name: String = "name",
       worlds: List<World<*, *>>,
     ): WasmInstance {
+      hostThread.check()
       val store = Store()
       val symbolIndex = SymbolIndex(wasmModule)
 
-      val bridge = HostBridge()
+      val bridge = HostBridge(hostThread)
       bridge.initImports(store)
       for (world in worlds) {
         world.initImports(bridge, store)
@@ -74,6 +78,7 @@ class WasmInstance private constructor(
       }
 
       return WasmInstance(
+        hostThread = hostThread,
         store = store,
         wasmModule = wasmModule,
         instance = instance,

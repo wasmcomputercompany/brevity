@@ -5,18 +5,16 @@ plugins {
 
 brevityBuild {
   library(jvm = true)
+  publish()
 }
 
 kotlin {
   sourceSets {
     jvmMain {
       dependencies {
-        implementation(libs.kotlinpoet)
-        implementation(libs.okio)
-        implementation(libs.okio.fakefilesystem)
+        implementation(libs.kotlinx.coroutines.core)
+        implementation(libs.kotlinx.coroutines.test)
         implementation(projects.brevity)
-        implementation(projects.brevityWit)
-        implementation(projects.brevityKotlinGenerator)
       }
     }
   }

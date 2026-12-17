@@ -27,6 +27,7 @@ kotlin {
     }
     jvmMain {
       dependencies {
+        implementation(projects.brevityTesting)
         implementation(projects.wasi.brevityWasi)
         implementation(projects.wasi.brevityWasiP1)
         implementation(projects.wasi.brevityWasiP2)

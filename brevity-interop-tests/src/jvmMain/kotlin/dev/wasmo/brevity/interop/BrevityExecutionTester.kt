@@ -311,6 +311,7 @@ class BrevityExecutionTester(
           |dependencies:
           |  - $libs.assertk
           |  - $libs.brevity
+          |  - $libs.brevity.testing
           |  - $libs.brevity.wasi
           |  - $libs.brevity.wasi.p1
           |  - $libs.brevity.wasi.p2

@@ -8,11 +8,13 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import dev.wasmo.brevity.Stream
+import dev.wasmo.brevity.testing.TestHostThread
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import wit.wasmo.testing.StreamReceiver
 import wit.wasmo.testing.StreamSender
@@ -541,6 +543,31 @@ class StreamTest(
 
     receiver.closeReceiver()
     sender.closeSender()
+  }
+
+  @Test
+  fun `stream concurrency`() = runTest {
+    val hostThread = TestHostThread()
+
+    val tester = BrevityIntegrationTester(
+      hostThread = hostThread,
+    )
+    val [sender, receiver] = tester.world.guest.streams.create()
+    tester.wasmInstance.gc()
+
+    launch(hostThread.dispatcher) {
+      for (i in 0 until 50) {
+        assertThat(sender.sendSome(listOf("a"))).isEqualTo(1)
+      }
+      sender.closeSender()
+    }
+    launch(hostThread.dispatcher) {
+      for (i in 0 until 50) {
+        assertThat(receiver.receive(1)).containsExactly("a")
+      }
+      assertThat(receiver.receive(1)).isEmpty()
+      receiver.closeReceiver()
+    }
   }
 
   private fun Streams.create(): Pair<StreamSender, StreamReceiver> {
