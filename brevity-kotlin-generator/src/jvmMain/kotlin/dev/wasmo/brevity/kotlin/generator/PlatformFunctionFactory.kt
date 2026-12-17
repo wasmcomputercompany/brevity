@@ -8,6 +8,7 @@ import dev.wasmo.brevity.kotlin.abi.AbiFunction
 import dev.wasmo.brevity.kotlin.abi.AbiLower
 import dev.wasmo.brevity.kotlin.abi.AbiService
 import dev.wasmo.brevity.kotlin.code.CodeBuilder
+import dev.wasmo.brevity.kotlin.code.HostPlatform
 import dev.wasmo.brevity.kotlin.code.Platform
 import dev.wasmo.brevity.kotlin.encoders.CoreType
 import dev.wasmo.brevity.kotlin.expressions.Expression
@@ -43,6 +44,10 @@ class PlatformFunctionFactory(
         )
 
         context(codeBuilder) {
+          if (codeBuilder.platform is HostPlatform) {
+            codeBuilder.addStatement("%L.hostThread.check()", codeBuilder.bridge)
+          }
+
           val abiLower = AbiLower(
             functionEncoder = FunctionEncoder(
               encoderFunctionCollector = encoderFunctionCollector,

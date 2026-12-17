@@ -28,12 +28,12 @@ class ExecutorHostThread private constructor(
 
   override val dispatcher: CoroutineDispatcher = run {
     val executor = ThreadPoolExecutor(
-      0,
-      1,
-      keepAliveDuration.inWholeMilliseconds,
-      TimeUnit.MILLISECONDS,
-      SynchronousQueue(),
-      this,
+      0, // corePoolSize
+      1, // maximumPoolSize
+      keepAliveDuration.inWholeMilliseconds, // keepAliveTime
+      TimeUnit.MILLISECONDS, // unit
+      SynchronousQueue(), // workQueue
+      this, // threadFactory
     )
     executor.asCoroutineDispatcher()
   }
