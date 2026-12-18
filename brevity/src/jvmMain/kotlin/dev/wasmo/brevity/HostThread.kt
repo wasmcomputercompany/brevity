@@ -1,6 +1,6 @@
 package dev.wasmo.brevity
 
-import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -32,7 +32,7 @@ class ExecutorHostThread private constructor(
       1, // maximumPoolSize
       keepAliveDuration.inWholeMilliseconds, // keepAliveTime
       TimeUnit.MILLISECONDS, // unit
-      SynchronousQueue(), // workQueue
+      LinkedBlockingQueue(), // workQueue
       this, // threadFactory
     )
     executor.asCoroutineDispatcher()
