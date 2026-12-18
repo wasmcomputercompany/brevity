@@ -1,6 +1,15 @@
 Change Log
 ==========
 
+## Version 0.9.0
+
+_2026-12-18_
+
+ * New: `HostThread` API for moving Wasm calls to the correct thread on the host JVM. Each
+   `WasmInstance` may only be used from a single thread, but previously there were no APIs to manage
+   that constraint.
+
+
 ## Version 0.8.0
 
 _2026-12-11_
