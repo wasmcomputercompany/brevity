@@ -329,6 +329,7 @@ class KotlinGeneratorTest {
 
         internal inner class RealGuest : Time.Guest {
           override fun run(args: List<String>): Int {
+            bridge.hostThread.check()
             val result = bridge.memoryAllocator.let { memoryAllocator ->
               val listAddress = memoryAllocator.allocate(args.size * 8)
               for (i in args.indices) {
