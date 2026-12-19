@@ -11,6 +11,7 @@ import dev.wasmo.brevity.send
 import dev.wasmo.brevity.trySend
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 
@@ -75,6 +76,29 @@ class StreamHostOnlyTest {
       async {
         delayUntil(5.seconds)
         sender.close()
+      },
+    )
+  }
+
+  /** This uses [Dispatchers.Default] for true parallelism. */
+  @Test
+  fun `parallel send and receive`() = runTest {
+    val [sender, receiver] = Stream<Int>()
+    awaitAll(
+      async(Dispatchers.Default) {
+        sender.use {
+          for (i in 0 until 100) {
+            assertThat(sender.trySend(i)).isEqualTo(true)
+          }
+        }
+      },
+      async(Dispatchers.Default) {
+        receiver.use {
+          for (i in 0 until 100) {
+            assertThat(receiver.receiveOrNull()).isEqualTo(i)
+          }
+          assertThat(receiver.receiveOrNull()).isNull()
+        }
       },
     )
   }

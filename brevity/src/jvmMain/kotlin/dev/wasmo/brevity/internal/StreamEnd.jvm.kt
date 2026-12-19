@@ -1,12 +1,22 @@
 package dev.wasmo.brevity.internal
 
 import com.dylibso.chicory.runtime.Memory
+import dev.wasmo.brevity.HostThread
+import java.util.concurrent.Semaphore
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 
+/**
+ * The [stateLock] guards all mutable state in this class. It is necessary for host-host
+ * parallelism, where there's no [HostThread] to pin operations to.
+ *
+ * For host-guest calls, the [stateLock] has no effect - and should never be contended - because
+ * there are never parallel accesses to a stream or future.
+ */
 @BrevityInternalApi
 internal class StreamEnd<T>(
+  private val stateLock: Semaphore,
   private val waitable: Waitable,
   private val streamEndId: StreamEndId,
 ) {
@@ -43,7 +53,7 @@ internal class StreamEnd<T>(
     data: Data<T>,
     count: Int,
     rendezvous: Boolean = false,
-  ): Int {
+  ): Int = stateLock.withLock {
     when (state) {
       State.Idle -> {}
       State.FutureDone -> throw IllegalStateException("already complete")
@@ -72,7 +82,9 @@ internal class StreamEnd<T>(
       if (state == State.Transferring) {
         suspendCancellableCoroutine { continuation ->
           this.continuation = continuation
+          stateLock.release()
         }
+        stateLock.acquire()
       }
       return this.pos
     } finally {
@@ -84,7 +96,7 @@ internal class StreamEnd<T>(
   fun guestTransfer(
     address: Int,
     count: Int,
-  ): Int {
+  ): Int = stateLock.withUncontendedLock {
     require(address.alignTo(binding.alignment) == address)
     when (state) {
       State.Idle -> {}
@@ -168,9 +180,9 @@ internal class StreamEnd<T>(
     }
   }
 
-  fun cancel(): PackedCopyResult {
+  fun guestCancel(): Int = stateLock.withUncontendedLock {
     resume(State.ResumedCancel)
-    return PackedCopyResult.Blocked
+    return PackedCopyResult.Blocked.value.toInt()
   }
 
   private fun takeQueuedEventOrBlocked(): Event.Stream {
@@ -191,15 +203,16 @@ internal class StreamEnd<T>(
     this.data = null
   }
 
-  fun close() {
+  fun close() = stateLock.withLock {
     when (this.state) {
       State.Idle -> {
         if (streamEndId == StreamEndId.FutureWrite) {
           check(other.state == State.Closed) { "close() without complete()" }
         }
       }
+
       State.FutureDone -> {}
-      State.Closed -> return
+      State.Closed -> return@withLock
       else -> throw ConcurrentModificationException()
     }
     this.state = State.Closed
