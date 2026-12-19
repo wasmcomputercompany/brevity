@@ -9,11 +9,13 @@ import dev.wasmo.brevity.internal.StreamBinding
 import dev.wasmo.brevity.internal.StreamEnd
 import dev.wasmo.brevity.internal.StreamEndId
 import dev.wasmo.brevity.internal.Waitable
+import java.util.concurrent.Semaphore
 import kotlin.Result
 
 actual class Future<T> actual constructor() {
-  actual val sender = Sender(this)
-  actual val receiver = Receiver(this)
+  private val stateLock = Semaphore(1)
+  actual val sender = Sender(stateLock, this)
+  actual val receiver = Receiver(stateLock, this)
 
   init {
     this.sender.end.other = receiver.end
@@ -24,9 +26,10 @@ actual class Future<T> actual constructor() {
   actual operator fun component2() = receiver
 
   actual class Sender<T> internal constructor(
+    stateLock: Semaphore,
     private val future: Future<T>,
   ) : Waitable() {
-    internal val end = StreamEnd<T>(this, StreamEndId.FutureWrite)
+    internal val end = StreamEnd<T>(stateLock, this, StreamEndId.FutureWrite)
 
     actual suspend fun complete(value: T) {
       end.hostTransfer(
@@ -45,7 +48,7 @@ actual class Future<T> actual constructor() {
 
     @BrevityInternalApi
     fun cancel(): Int {
-      return end.cancel().value.toInt()
+      return end.guestCancel()
     }
 
     actual override fun close() {
@@ -55,9 +58,10 @@ actual class Future<T> actual constructor() {
   }
 
   actual class Receiver<T> internal constructor(
+    stateLock: Semaphore,
     internal val future: Future<T>,
   ) : Waitable() {
-    internal val end = StreamEnd<T>(this, StreamEndId.FutureRead)
+    internal val end = StreamEnd<T>(stateLock, this, StreamEndId.FutureRead)
 
     /** Memoized result, set to not-null on the first call to [await]. */
     internal var awaitResult: Result<T>? = null
@@ -110,7 +114,7 @@ actual class Future<T> actual constructor() {
 
     @BrevityInternalApi
     fun cancel(): Int {
-      return end.cancel().value.toInt()
+      return end.guestCancel()
     }
 
     actual override fun close() {
