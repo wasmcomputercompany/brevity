@@ -216,7 +216,7 @@ object GuestPlatform : Platform {
           resourceName,
         )
         codeBuilder.addStatement(
-          "%N.%N = %N(%N)",
+          "%N.%N = %M(%N)",
           resourceName,
           "rep",
           MemberName(
