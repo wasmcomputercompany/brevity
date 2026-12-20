@@ -1,6 +1,14 @@
 Change Log
 ==========
 
+## Version 0.11.0
+
+_2026-12-20_
+
+ * Fix: Don't generate invalid code when an exported resource is in a different package than the
+   world that uses it.
+
+
 ## Version 0.10.0
 
 _2026-12-19_
