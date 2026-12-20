@@ -1,6 +1,15 @@
 Change Log
 ==========
 
+## Version 0.10.0
+
+_2026-12-19_
+
+ * New: Support parallelism on `Stream` and `Future` when both sender and receiver are on the host
+   JVM. If either end is on Wasm, then both ends must be on the `HostThread`. Otherwise, the two
+   ends can be on any pair of threads.
+
+
 ## Version 0.9.0
 
 _2026-12-18_
