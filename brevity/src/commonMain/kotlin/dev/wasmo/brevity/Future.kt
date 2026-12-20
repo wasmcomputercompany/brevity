@@ -2,6 +2,30 @@
 
 package dev.wasmo.brevity
 
+/**
+ * A WIT `future<T>`.
+ *
+ * ### Passing Futures
+ *
+ * When a `future` is a parameter or return type in a WIT declaration, it is always the
+ * [Receiver] that is passed. There is no mechanism to pass the [Sender] of a future.
+ *
+ * ### Concurrency
+ *
+ * [Sender.complete] and [Receiver.await] calls may overlap each other. Typically, Wasm performs one
+ * operation and the host performs the other. In this case, both host must be on the Wasm instance's
+ * `HostThread`.
+ *
+ * If both operations are performed by the host, the sender and receiver may be on different host
+ * threads.
+ *
+ * ### Resource Leaks
+ *
+ * A future may be used to safely transmit ownership of a resource that must be managed. If the
+ * [Sender.complete] function returns normally, the value was successfully transmitted from sender
+ * to receiver. Otherwise, the value is not sent, and it is the responsibility of the sender to
+ * close any resources it holds.
+ */
 expect class Future<T> {
   val sender: Sender<T>
   val receiver: Receiver<T>

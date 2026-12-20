@@ -10,7 +10,7 @@ import kotlinx.coroutines.channels.Channel
  * ### Passing Streams
  *
  * When a `stream` is a parameter or return type in a WIT declaration, it is always the
- * [Receiver] that is passed. There is no mechanism to pass the [Sender] of a stream pair.
+ * [Receiver] that is passed. There is no mechanism to pass the [Sender] of a stream.
  *
  * ### Concurrency
  *
@@ -21,7 +21,10 @@ import kotlinx.coroutines.channels.Channel
  * previous call to [receive] has returned.
  *
  * But [send] and [receive] calls may overlap each other. Typically, Wasm performs one operation and
- * the host performs the other.
+ * the host performs the other. In this case, both host must be on the Wasm instance's `HostThread`.
+ *
+ * If both operations are performed by the host, the sender and receiver may be on different host
+ * threads.
  *
  * ### Bulk Bytes
  *
