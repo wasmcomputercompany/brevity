@@ -37,7 +37,7 @@ class FakeWasi(
     val duration = when {
       absTime -> {
         val now = getTime(clockId).toULong()
-        if (now > timeout) now - timeout else 0UL
+        if (now < timeout) timeout - now else 0UL
       }
 
       else -> timeout
